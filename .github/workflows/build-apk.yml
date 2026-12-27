@@ -33,7 +33,7 @@ jobs:
       # 安装 Android SDK 命令行工具并接受许可，
       # 再装上本项目 compileSdk 34 所需的平台与构建工具
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
