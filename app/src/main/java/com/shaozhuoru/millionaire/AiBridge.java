@@ -17,6 +17,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.Charset;
+import java.util.Iterator;
 
 /**
  * 网页与原生之间的桥接层，替代原网页版里 server.py 的 /api/chat 代理。
@@ -184,8 +185,13 @@ public class AiBridge {
                 }
                 if (!extraBody.isEmpty()) {
                     // 允许自定义附加参数，合并进请求体（可覆盖上面的字段）
+                    // 注意：Android 自带的 org.json 没有 keySet()，用 keys() 迭代器
                     JSONObject extra = new JSONObject(extraBody);
-                    for (String k : extra.keySet()) payload.put(k, extra.get(k));
+                    Iterator<String> keys = extra.keys();
+                    while (keys.hasNext()) {
+                        String k = keys.next();
+                        payload.put(k, extra.get(k));
+                    }
                 }
 
                 conn = (HttpURLConnection) new URL(url).openConnection();

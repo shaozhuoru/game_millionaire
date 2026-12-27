@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
 
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-            return serve(request.getUrl().encodedPath());
+            return serve(request.getUrl().getEncodedPath());
         }
 
         @SuppressWarnings("deprecation")
