@@ -52,9 +52,9 @@ public class AiBridge {
     private static final String K_EXTRA = "ai_extra_body";
 
     /**
-     * 默认的连接与读取超时（毫秒）。思考型模型可能很慢，读取给足时间。
-     * 单次请求可以在请求 JSON 里带 timeoutMs 把这两个值一起覆盖掉
-     * —— AI 出题要求尽快出结果，用的就是短超时。
+     * 兜底用的连接与读取超时（毫秒），只在请求没带 timeoutMs 时生效。
+     * game.js 现在所有 AI 调用都会显式传 10 秒；这里留着是给以后
+     * 可能出现的「想要长超时」的调用用的。
      */
     private static final int CONNECT_TIMEOUT = 20_000;
     private static final int READ_TIMEOUT = 300_000;

@@ -364,7 +364,8 @@ function useAudience() {
           '只输出如下 JSON 格式：{"A": 0, "B": 0, "C": 0, "D": 0}',
       },
     ],
-    0.9
+    0.9,
+    AI_TIMEOUT_MS
   )
     .then(function (reply) {
       const votes = parseVotes(reply);
@@ -407,7 +408,8 @@ function usePhone() {
           "可以表达不确定（比如“我记得不太清了”“好像是……吧”）。不要输出 JSON，直接说人话。",
       },
     ],
-    0.8
+    0.8,
+    AI_TIMEOUT_MS
   )
     .then(function (reply) {
       state.used.phone = true;
@@ -427,10 +429,11 @@ function usePhone() {
 // 网页版这里原本是 fetch("/api/chat") 交给本地 server.py 转发；
 // 打包成安卓应用后改由原生 AiBridge 代发，接口地址与密钥在应用内配置。
 /**
- * 出题相关的调用用短超时：模型迟迟出不来题就回退题库原题，
- * 不该让游戏干等几分钟。问观众 / 问亲友 / 连接测试不传，走默认 300 秒。
+ * 所有 AI 调用的超时（毫秒）：出题、审校、问观众、问亲友、连接测试。
+ * 模型迟迟不出结果就干脆报错回退，不让游戏干等几分钟。
+ * 要放宽只改这一个数。
  */
-const AI_QUESTION_TIMEOUT_MS = 10000;
+const AI_TIMEOUT_MS = 10000;
 
 function callAI(messages, temperature, timeoutMs) {
   return window.AiBridge.chat(messages, temperature, timeoutMs);
@@ -552,7 +555,7 @@ function generateAIQuestion(bankKey, diff, usedStems) {
 
   // 出题一次：调用 AI → 查重 → 审校。不合格时 reject，交给 attempt 重试。
   function once() {
-    return callAI(messages, 1.0, AI_QUESTION_TIMEOUT_MS).then(function (reply) {
+    return callAI(messages, 1.0, AI_TIMEOUT_MS).then(function (reply) {
       const item = parseGeneratedQuestion(reply);
       // 题干与本局题目或历史 AI 题重复 → 视为不合格，触发重试
       if (usedStems.includes(item.q) || history.includes(item.q)) {
@@ -609,7 +612,7 @@ function auditQuestion(item) {
       },
     ],
     0.2,
-    AI_QUESTION_TIMEOUT_MS
+    AI_TIMEOUT_MS
   ).then(function (reply) {
     const m = reply.match(/\{[\s\S]*\}/);
     if (!m) return { ok: true }; // 审校回复无法解析 → 尽力放行
@@ -817,7 +820,8 @@ function testSettings() {
       { role: "system", content: "你是一个连通性测试助手，无论收到什么，都只回复四个字：连接成功" },
       { role: "user", content: "ping" },
     ],
-    0
+    0,
+    AI_TIMEOUT_MS
   )
     .then(function (reply) {
       setSettingsStatus("连接成功，模型回复：" + reply.slice(0, 60).replace(/\s+/g, " "), "ok");

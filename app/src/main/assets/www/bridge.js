@@ -16,7 +16,7 @@
 //   AiBridge.isConfigured()           -> 是否已填写接口地址与模型名
 //   AiBridge.chat(messages, temp, timeoutMs) -> Promise<string>
 //     timeoutMs 可选：本次调用的超时毫秒数，不传用默认的 300 秒。
-//     AI 出题要求尽快出结果，传的是 10 秒（见 game.js）。
+//     game.js 里所有调用都显式传 10 秒（见 AI_TIMEOUT_MS）。
 //
 // ⚠ 语法约束：本文件与 game.js 都不得使用 async/await。
 //   部分安卓电视盒子的 WebView 停在 Chromium 52，async 函数是
