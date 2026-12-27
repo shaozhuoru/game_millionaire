@@ -394,3 +394,74 @@
   .btn-gear:hover,
   .btn-ghost:hover { transform: none; }
 }
+
+/* ============================================================
+   旧内核兜底（Chromium 52 那一档）
+   —— 必须放在文件最后 ——
+
+   有些安卓电视盒子的 WebView 出厂后就没再更新，内核停在 Chromium 52。
+   差得比较远的是这两项：
+
+       display: grid   Chrome 57 起
+       flex 的 gap     Chrome 84 起
+
+   在 Chromium 52 上这两条声明会被整条丢弃：四个选项挤成一列，
+   按钮里的字母和文字之间一点间距都没有，看着像粘在一起。
+
+   下面的规则挂在 html.no-grid / html.no-gap 上 —— 这两个类由
+   index.html 末尾的探测脚本按实际能力添加，新内核上一个都不会有，
+   所以手机和现代浏览器完全不受影响。
+   （没有用 @supports (display: grid) 来做这个判断：display 接受
+     任意标识符，老内核有可能谎报支持，直接量布局才靠谱。）
+   ============================================================ */
+
+/* --- 没有 grid：选项区改用 flex 摆两列 --- */
+html.no-grid .options {
+  display: flex;
+  flex-wrap: wrap;
+}
+/* 每个选项占「一半再减去半个列间距」，奇数列右侧补上间距 */
+html.no-grid .options > .option { width: calc((100% - 12px) / 2); }
+html.no-grid .options > .option:nth-child(odd) { margin-right: 12px; }
+/* 从第二行起补上行间距 */
+html.no-grid .options > .option:nth-child(n + 3) { margin-top: 12px; }
+
+/* --- 没有 flex gap：用相邻子元素的外边距把间距补回来 --- */
+html.no-gap .bank-cards   > * + * { margin-left: 16px; }
+html.no-gap .bank-card    > * + * { margin-top: 8px; }   /* 纵向排列 */
+html.no-gap .ai-mix       > * + * { margin-left: 10px; }
+html.no-gap .game-layout  > * + * { margin-left: 20px; }
+html.no-gap .option       > * + * { margin-left: 12px; }
+html.no-gap .confirm-bar  > * + * { margin-left: 14px; }
+html.no-gap .action-bar   > * + * { margin-left: 12px; }
+html.no-gap .lifelines    > * + * { margin-left: 12px; }
+html.no-gap .lifeline     > * + * { margin-left: 6px; }
+html.no-gap .vote-row     > * + * { margin-left: 10px; }
+html.no-gap .loading      > * + * { margin-top: 16px; }  /* 纵向排列 */
+
+/* 本文件自己定义的这几处 */
+html.no-gap .start-topbar     > * + * { margin-left: 12px; }
+html.no-gap .chk              > * + * { margin-left: 9px; }
+html.no-gap .settings-actions > * + * { margin-left: 10px; }
+html.no-gap .confirm-actions  > * + * { margin-left: 12px; }
+
+/* --- 电视那档尺寸下间距本来就更大，覆盖上面的默认值 --- */
+@media (min-width: 1280px) {
+  html.no-gap .game-layout > * + * { margin-left: 28px; }
+  html.no-grid .options > .option { width: calc((100% - 16px) / 2); }
+  html.no-grid .options > .option:nth-child(odd) { margin-right: 16px; }
+  html.no-grid .options > .option:nth-child(n + 3) { margin-top: 16px; }
+}
+
+/* --- 手机横屏那档更紧凑 --- */
+@media (max-height: 560px) {
+  html.no-gap .bank-card   > * + * { margin-top: 4px; }
+  html.no-gap .game-layout > * + * { margin-left: 10px; }
+  html.no-grid .options > .option { width: calc((100% - 8px) / 2); }
+  html.no-grid .options > .option:nth-child(odd) { margin-right: 8px; }
+  html.no-grid .options > .option:nth-child(n + 3) { margin-top: 8px; }
+  html.no-gap .option       > * + * { margin-left: 8px; }
+  html.no-gap .confirm-bar  > * + * { margin-left: 10px; }
+  html.no-gap .action-bar   > * + * { margin-left: 8px; }
+  html.no-gap .lifelines    > * + * { margin-left: 8px; }
+}

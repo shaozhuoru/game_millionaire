@@ -34,11 +34,10 @@ function shuffle(arr) {
 // 打乱选项顺序并修正答案下标（题库源码中答案固定在 A，乱序后位置随机）
 function shuffledOptions(item) {
   const idx = shuffle([0, 1, 2, 3]);
-  return {
-    ...item,
+  return Object.assign({}, item, {
     options: idx.map((k) => item.options[k]),
     answer: idx.indexOf(item.answer),
-  };
+  });
 }
 
 // 从题库（150 题）中分层随机抽 n 题：易(难度≤2) 6 题、中(难度3) 4 题、难(难度≥4) 5 题，
@@ -129,16 +128,20 @@ function renderLadder() {
 }
 
 // ---------- 渲染题目 ----------
-async function renderQuestion() {
+function renderQuestion() {
   // 新题目重置 50:50 的消除效果（锦囊本身是否已用由 state.used 控制）
   state.eliminated.clear();
 
   // AI 实时出题：本槽位需要 AI 生成且尚未处理时，先现场生成（失败自动回退题库原题）
   if (state.aiSlots.has(state.qi) && !state.aiGenerated.has(state.qi)) {
     state.aiGenerated.add(state.qi);
-    await prepareAIQuestion(state.qi);
+    // prepareAIQuestion 内部已兜住所有异常，这里接上渲染即可
+    return prepareAIQuestion(state.qi).then(renderBody);
   }
+  return renderBody();
+}
 
+function renderBody() {
   const item = bank.questions[state.qi];
   $("status-question").textContent =
     `第 ${state.qi + 1} / ${TOTAL} 题 · ${bank.name}${item.ai ? " · ✨AI 生成" : ""}`;
@@ -231,14 +234,15 @@ function confirmAnswer() {
 }
 
 // ---------- 收手走人 ----------
-async function walkAway() {
+function walkAway() {
   if (state.locked || state.over) return;
   const current = state.qi > 0 ? AMOUNTS[state.qi - 1] : 0;
   const msg = current === 0
     ? "你还没答对任何题目，现在离开将带走 ¥0。确定吗？"
     : `你当前奖金为 ${fmt(current)}，确定不答、直接带走这笔钱吗？`;
-  if (!(await askConfirm("请确认", msg))) return;
-  endGame("walk");
+  askConfirm("请确认", msg).then(function (ok) {
+    if (ok) endGame("walk");
+  });
 }
 
 // ---------- 结算 ----------
@@ -333,86 +337,96 @@ function useFifty() {
   updateLifelineButtons();
 }
 
-async function useAudience() {
+function useAudience() {
   if (state.used.audience || state.locked) return;
   if (!requireAiConfigured()) return;
   const item = bank.questions[state.qi];
   showLoading("现场观众举手投票中…");
   playAudience(); // 人群嗡嗡声渐起（AI 思考期间播放）
-  try {
-    const optText = item.options
-      .map((t, i) => `${LETTERS[i]}. ${t}`)
-      .join("\n");
-    const reply = await callAI(
-      [
-        {
-          role: "system",
-          content:
-            "你是一档名为《百万富翁》的电视问答节目的现场观众，正在参加“问观众”环节。你只输出 JSON，不输出任何其他文字。",
-        },
-        {
-          role: "user",
-          content:
-            `题目：${item.q}\n选项：\n${optText}\n\n` +
-            "请根据常识给出你认为各选项的得票率（整数百分比，四项之和必须等于 100）。" +
-            "观众水平参差不齐，题目越难观众越容易出错，允许有明显错误倾向。\n" +
-            '只输出如下 JSON 格式：{"A": 0, "B": 0, "C": 0, "D": 0}',
-        },
-      ],
-      0.9
-    );
-    const votes = parseVotes(reply);
-    state.used.audience = true;
-    showAudienceResult(votes);
-  } catch (e) {
-    toast("问观众失败：" + e.message);
-  } finally {
-    hideLoading();
-    updateLifelineButtons();
-  }
+
+  const optText = item.options
+    .map((t, i) => `${LETTERS[i]}. ${t}`)
+    .join("\n");
+
+  callAI(
+    [
+      {
+        role: "system",
+        content:
+          "你是一档名为《百万富翁》的电视问答节目的现场观众，正在参加“问观众”环节。你只输出 JSON，不输出任何其他文字。",
+      },
+      {
+        role: "user",
+        content:
+          `题目：${item.q}\n选项：\n${optText}\n\n` +
+          "请根据常识给出你认为各选项的得票率（整数百分比，四项之和必须等于 100）。" +
+          "观众水平参差不齐，题目越难观众越容易出错，允许有明显错误倾向。\n" +
+          '只输出如下 JSON 格式：{"A": 0, "B": 0, "C": 0, "D": 0}',
+      },
+    ],
+    0.9
+  )
+    .then(function (reply) {
+      const votes = parseVotes(reply);
+      state.used.audience = true;
+      showAudienceResult(votes);
+    })
+    .catch(function (e) {
+      toast("问观众失败：" + e.message);
+    })
+    .then(function () {
+      // 相当于 finally：成功、失败都要收起加载层
+      hideLoading();
+      updateLifelineButtons();
+    });
 }
 
-async function usePhone() {
+function usePhone() {
   if (state.used.phone || state.locked) return;
   if (!requireAiConfigured()) return;
   const item = bank.questions[state.qi];
   showLoading("正在接通亲友的电话…");
   playPhone(); // 电话拨号"嘟嘟嘟"音效（AI 思考期间播放）
-  try {
-    const optText = item.options
-      .map((t, i) => `${LETTERS[i]}. ${t}`)
-      .join("\n");
-    const reply = await callAI(
-      [
-        {
-          role: "system",
-          content:
-            "你是玩家的老同学“小福”，正在参加《百万富翁》电视问答节目，选手打电话向你求助。你用真名实姓之外的自然口吻说话，像真人朋友一样。",
-        },
-        {
-          role: "user",
-          content:
-            `题目：${item.q}\n选项：\n${optText}\n\n` +
-            "请以朋友口吻给出简短建议（120 字以内）：说明你最倾向于哪个选项、为什么，" +
-            "可以表达不确定（比如“我记得不太清了”“好像是……吧”）。不要输出 JSON，直接说人话。",
-        },
-      ],
-      0.8
-    );
-    state.used.phone = true;
-    showModal("📞 亲友来电", `<p style="text-align:left">${escapeHtml(reply)}</p>`, true);
-  } catch (e) {
-    toast("打电话失败：" + e.message);
-  } finally {
-    hideLoading();
-    updateLifelineButtons();
-  }
+
+  const optText = item.options
+    .map((t, i) => `${LETTERS[i]}. ${t}`)
+    .join("\n");
+
+  callAI(
+    [
+      {
+        role: "system",
+        content:
+          "你是玩家的老同学“小福”，正在参加《百万富翁》电视问答节目，选手打电话向你求助。你用真名实姓之外的自然口吻说话，像真人朋友一样。",
+      },
+      {
+        role: "user",
+        content:
+          `题目：${item.q}\n选项：\n${optText}\n\n` +
+          "请以朋友口吻给出简短建议（120 字以内）：说明你最倾向于哪个选项、为什么，" +
+          "可以表达不确定（比如“我记得不太清了”“好像是……吧”）。不要输出 JSON，直接说人话。",
+      },
+    ],
+    0.8
+  )
+    .then(function (reply) {
+      state.used.phone = true;
+      showModal("📞 亲友来电", `<p style="text-align:left">${escapeHtml(reply)}</p>`, true);
+    })
+    .catch(function (e) {
+      toast("打电话失败：" + e.message);
+    })
+    .then(function () {
+      // 相当于 finally：成功、失败都要收起加载层
+      hideLoading();
+      updateLifelineButtons();
+    });
 }
 
 // ---------- AI 调用（经由原生桥接，实现在 bridge.js） ----------
 // 网页版这里原本是 fetch("/api/chat") 交给本地 server.py 转发；
 // 打包成安卓应用后改由原生 AiBridge 代发，接口地址与密钥在应用内配置。
-async function callAI(messages, temperature) {
+function callAI(messages, temperature) {
   return window.AiBridge.chat(messages, temperature);
 }
 
@@ -470,27 +484,33 @@ function saveAiQuestion(q) {
 
 // ---------- AI 实时出题 ----------
 // 为槽位 qi 现场生成一道题；失败时保留题库原题（回退），游戏不受影响
-async function prepareAIQuestion(qi) {
+function prepareAIQuestion(qi) {
   const fallback = bank.questions[qi];
   const diff = fallback.diff || 3;
   showLoading(`AI 正在生成第 ${qi + 1} 题（难度 ${diff}）…`);
-  try {
-    // 本局已出现的题干，要求 AI 避开，防止重复
-    const usedStems = bank.questions
-      .map((q, i) => (i === qi ? "" : q.q))
-      .filter(Boolean);
-    const item = await generateAIQuestion(bank.key, diff, usedStems);
-    bank.questions[qi] = shuffledOptions({ ...item, diff, ai: true });
-    saveAiQuestion(bank.questions[qi].q); // 记入历史，供以后各局避让
-  } catch (e) {
-    toast("AI 出题失败（" + e.message + "），已回退为题库原题");
-  } finally {
-    hideLoading();
-  }
+  // 本局已出现的题干，要求 AI 避开，防止重复
+  const usedStems = bank.questions
+    .map((q, i) => (i === qi ? "" : q.q))
+    .filter(Boolean);
+
+  return generateAIQuestion(bank.key, diff, usedStems)
+    .then(function (item) {
+      bank.questions[qi] = shuffledOptions(
+        Object.assign({}, item, { diff: diff, ai: true })
+      );
+      saveAiQuestion(bank.questions[qi].q); // 记入历史，供以后各局避让
+    })
+    .catch(function (e) {
+      toast("AI 出题失败（" + e.message + "），已回退为题库原题");
+    })
+    .then(function () {
+      // 相当于 finally：出题成功或失败都要收起加载层
+      hideLoading();
+    });
 }
 
 // 调用 AI 生成一道指定难度、指定题库风格的题目（含重试与合规校验）
-async function generateAIQuestion(bankKey, diff, usedStems) {
+function generateAIQuestion(bankKey, diff, usedStems) {
   const topic =
     bankKey === "primary"
       ? "小学语文（小升初风格）题目，知识范围：拼音、字形、成语、古诗文、文学常识、文化常识、词语，面向小学六年级学生"
@@ -524,35 +544,44 @@ async function generateAIQuestion(bankKey, diff, usedStems) {
     },
   ];
 
-  let lastErr = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const reply = await callAI(messages, 1.0);
+  // 出题一次：调用 AI → 查重 → 审校。不合格时 reject，交给 attempt 重试。
+  function once() {
+    return callAI(messages, 1.0).then(function (reply) {
       const item = parseGeneratedQuestion(reply);
       // 题干与本局题目或历史 AI 题重复 → 视为不合格，触发重试
       if (usedStems.includes(item.q) || history.includes(item.q)) {
         throw new Error("AI 出的题与已有题目重复");
       }
       // AI 二次审校：让模型自查事实性错误，审校不通过且无法修正时重试出题
-      try {
-        const audit = await auditQuestion(item);
-        if (audit.ok) return item;
-        if (audit.fixed) return audit.fixed; // 审校给出的修正版（已通过同等校验）
-        lastErr = new Error("AI 审校未通过");
-        continue;
-      } catch (e) {
-        return item; // 审校调用本身失败（网络等）→ 尽力放行，不阻塞游戏
-      }
-    } catch (e) {
-      lastErr = e;
-    }
+      return auditQuestion(item).then(
+        function (audit) {
+          if (audit.ok) return item;
+          if (audit.fixed) return audit.fixed; // 审校给出的修正版（已通过同等校验）
+          throw new Error("AI 审校未通过");
+        },
+        function () {
+          return item; // 审校调用本身失败（网络等）→ 尽力放行，不阻塞游戏
+        }
+      );
+    });
   }
-  throw lastErr || new Error("AI 出题失败");
+
+  // 最多试 2 次；注意只在这一层重试，once 内部的失败不会再被重复计入
+  function attempt(n) {
+    return once().catch(function (e) {
+      lastErr = e;
+      if (n + 1 < 2) return attempt(n + 1);
+      throw lastErr || new Error("AI 出题失败");
+    });
+  }
+
+  let lastErr = null;
+  return attempt(0);
 }
 
 // 二次审校：请模型检查题目是否存在事实错误/歧义/多解，可输出修正版
-async function auditQuestion(item) {
-  const reply = await callAI(
+function auditQuestion(item) {
+  return callAI(
     [
       {
         role: "system",
@@ -574,24 +603,25 @@ async function auditQuestion(item) {
       },
     ],
     0.2
-  );
-  const m = reply.match(/\{[\s\S]*\}/);
-  if (!m) return { ok: true }; // 审校回复无法解析 → 尽力放行
-  let obj;
-  try {
-    obj = JSON.parse(m[0]);
-  } catch (e) {
-    return { ok: true };
-  }
-  if (!obj || obj.ok === true) return { ok: true };
-  if (obj.question) {
+  ).then(function (reply) {
+    const m = reply.match(/\{[\s\S]*\}/);
+    if (!m) return { ok: true }; // 审校回复无法解析 → 尽力放行
+    let obj;
     try {
-      return { ok: false, fixed: validateQuestionObj(obj.question) };
+      obj = JSON.parse(m[0]);
     } catch (e) {
-      /* 修正版不合格 → 视为无法修正 */
+      return { ok: true };
     }
-  }
-  return { ok: false };
+    if (!obj || obj.ok === true) return { ok: true };
+    if (obj.question) {
+      try {
+        return { ok: false, fixed: validateQuestionObj(obj.question) };
+      } catch (e) {
+        /* 修正版不合格 → 视为无法修正 */
+      }
+    }
+    return { ok: false };
+  });
 }
 
 // 解析并校验 AI 返回的题目 JSON
@@ -772,29 +802,32 @@ function saveSettings() {
 }
 
 // 测试连接会先把表单内容存下来，确保测的就是即将生效的配置
-async function testSettings() {
+function testSettings() {
   if (!saveSettings()) return;
   showLoading("正在测试连接…");
-  try {
-    const reply = await callAI(
-      [
-        { role: "system", content: "你是一个连通性测试助手，无论收到什么，都只回复四个字：连接成功" },
-        { role: "user", content: "ping" },
-      ],
-      0
-    );
-    setSettingsStatus("连接成功，模型回复：" + reply.slice(0, 60).replace(/\s+/g, " "), "ok");
-  } catch (e) {
-    setSettingsStatus("连接失败：" + e.message, "err");
-  } finally {
-    hideLoading();
-  }
+  callAI(
+    [
+      { role: "system", content: "你是一个连通性测试助手，无论收到什么，都只回复四个字：连接成功" },
+      { role: "user", content: "ping" },
+    ],
+    0
+  )
+    .then(function (reply) {
+      setSettingsStatus("连接成功，模型回复：" + reply.slice(0, 60).replace(/\s+/g, " "), "ok");
+    })
+    .catch(function (e) {
+      setSettingsStatus("连接失败：" + e.message, "err");
+    })
+    .then(function () {
+      // 相当于 finally：无论成败都要收起加载层
+      hideLoading();
+    });
 }
 
 // ============================================================
 // 安卓返回键
 // ============================================================
-window.__androidBack = async function () {
+window.__androidBack = function () {
   const cur = document.querySelector(".screen.active");
 
   // 光标停在输入框里时（电视上用遥控器打字），返回键先收起输入焦点，
@@ -824,12 +857,13 @@ window.__androidBack = async function () {
   }
 
   if (cur.id === "screen-game") {
-    const ok = await askConfirm("返回", "游戏尚未结束，确定返回开始页吗？本局进度会丢失。");
-    if (ok) {
-      state = null;
-      showScreen("screen-start");
-      refreshAiUi();
-    }
+    askConfirm("返回", "游戏尚未结束，确定返回开始页吗？本局进度会丢失。").then(function (ok) {
+      if (ok) {
+        state = null;
+        showScreen("screen-start");
+        refreshAiUi();
+      }
+    });
     return;
   }
 

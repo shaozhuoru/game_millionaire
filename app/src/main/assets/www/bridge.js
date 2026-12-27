@@ -15,6 +15,12 @@
 //   AiBridge.saveConfig(cfg)          -> {ok:true} 或 {ok:false, error:"..."}
 //   AiBridge.isConfigured()           -> 是否已填写接口地址与模型名
 //   AiBridge.chat(messages, temp)     -> Promise<string>
+//
+// ⚠ 语法约束：本文件与 game.js 都不得使用 async/await。
+//   部分安卓电视盒子的 WebView 停在 Chromium 52，async 函数是
+//   Chrome 55 才有的语法，解析阶段就会抛 SyntaxError，整个脚本
+//   一行都不会执行（页面看着正常，点什么都没反应）。
+//   改用 Promise 链，行为完全等价。
 // ============================================================
 
 (function () {
@@ -115,7 +121,7 @@
   }
 
   /** 浏览器直连通道（仅用于本地调试） */
-  async function chatDirect(cfg, messages, temperature) {
+  function chatDirect(cfg, messages, temperature) {
     const body = { model: cfg.model, messages: messages, stream: false };
     if (temperature != null) body.temperature = temperature;
     if (cfg.enableThinking === false) {
@@ -125,44 +131,51 @@
       try {
         Object.assign(body, JSON.parse(cfg.extraBody));
       } catch (e) {
-        throw new Error("附加参数不是合法的 JSON 对象");
+        return Promise.reject(new Error("附加参数不是合法的 JSON 对象"));
       }
     }
 
     const headers = { "Content-Type": "application/json" };
     if (cfg.apiKey) headers["Authorization"] = "Bearer " + cfg.apiKey;
 
-    let resp;
-    try {
-      resp = await fetch(cfg.url, {
-        method: "POST",
-        headers: headers,
-        body: JSON.stringify(body),
+    return fetch(cfg.url, {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify(body),
+    })
+      // fetch 本身的失败（连不上、DNS 等）统一换成可读的提示
+      .catch(function (e) {
+        throw new Error("无法连接 AI 接口：" + e.message);
+      })
+      .then(function (resp) {
+        // resp.text() 也是 Promise，一并串进来
+        return resp.text().then(function (text) {
+          return { ok: resp.ok, status: resp.status, text: text };
+        });
+      })
+      .then(function (r) {
+        if (!r.ok) throw new Error("AI 接口返回 " + r.status + "：" + r.text.slice(0, 300));
+
+        let data;
+        try {
+          data = JSON.parse(r.text);
+        } catch (e) {
+          throw new Error("AI 返回的不是合法 JSON");
+        }
+        const content =
+          data && data.choices && data.choices[0] &&
+          data.choices[0].message && data.choices[0].message.content;
+        if (!content) throw new Error("AI 返回内容为空");
+        return String(content);
       });
-    } catch (e) {
-      throw new Error("无法连接 AI 接口：" + e.message);
-    }
-
-    const text = await resp.text();
-    if (!resp.ok) throw new Error("AI 接口返回 " + resp.status + "：" + text.slice(0, 300));
-
-    let data;
-    try {
-      data = JSON.parse(text);
-    } catch (e) {
-      throw new Error("AI 返回的不是合法 JSON");
-    }
-    const content =
-      data && data.choices && data.choices[0] &&
-      data.choices[0].message && data.choices[0].message.content;
-    if (!content) throw new Error("AI 返回内容为空");
-    return String(content);
   }
 
-  async function chat(messages, temperature) {
+  function chat(messages, temperature) {
     const cfg = getConfig();
     if (!cfg.url || !cfg.model) {
-      throw new Error("尚未配置 AI 接口，请先在设置里填写接口地址和模型名称");
+      return Promise.reject(
+        new Error("尚未配置 AI 接口，请先在设置里填写接口地址和模型名称")
+      );
     }
     return native() ? chatNative(messages, temperature) : chatDirect(cfg, messages, temperature);
   }

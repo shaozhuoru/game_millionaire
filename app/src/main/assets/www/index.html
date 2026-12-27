@@ -204,17 +204,54 @@
   <script src="audio.js"></script>
   <script src="game.js"></script>
 
-  <!-- WebView 内核过旧时的兜底提示。
-       bridge.js / game.js 用了 async/await（Chrome 55+），老内核会连解析都过不去，
-       整个脚本直接不执行 —— 页面看着是好的，点什么都没反应。
-       这里主动探测一次，把原因明说，省得对着一个死页面猜。
-       注意本段必须用 ES5 写，否则它自己也解析不了。 -->
+  <!-- 旧内核探测。本游戏把下限压到了 Chromium 52（部分安卓电视盒子的
+       WebView 停在这个版本，出厂后再没更新过），这里做两件事：
+
+       1. 按实际能力给 <html> 加 no-grid / no-gap 类。style-android.css
+          末尾据此把「grid 两列」和「flex gap 间距」换成老内核也认的写法。
+          —— 没有用 @supports (display: grid)：display 接受任意标识符，
+             老内核有可能谎报支持，直接量一下子元素的位置才靠谱。
+       2. 连 52 都跑不起来的更老内核，弹一条说明，
+          而不是留一个点什么都没反应的死页面。
+
+       注意本段必须用 ES5 写，否则它自己也解析不了。
+       位置在 </body> 之前：此时 DOM 已就绪，又早于 DOMContentLoaded，
+       game.js 的初始化能读到类名。 -->
   <script>
     (function () {
+      var root = document.documentElement;
+
+      // ---- grid 到底生效没有：真生效的话两个子元素会排在同一行 ----
+      var probe = document.createElement("div");
+      probe.setAttribute("style",
+        "position:absolute;left:-9999px;top:0;width:200px;" +
+        "display:grid;grid-template-columns:1fr 1fr;");
+      var a = document.createElement("span");
+      var b = document.createElement("span");
+      a.setAttribute("style", "display:block;width:100px;height:10px;");
+      b.setAttribute("style", "display:block;width:100px;height:10px;");
+      probe.appendChild(a);
+      probe.appendChild(b);
+      document.body.appendChild(probe);
+      var twoUp = b.offsetTop === a.offsetTop;
+      document.body.removeChild(probe);
+      if (!twoUp) root.className += " no-grid";
+
+      // ---- flex 的 gap：老内核里这个属性压根不存在，取出来是空串 ----
+      var g = document.createElement("div");
+      g.setAttribute("style", "display:flex;gap:12px;");
+      if (!g.style.getPropertyValue("gap")) root.className += " no-gap";
+
+      // ---- 比 52 还老的内核：代码用到箭头函数、const/let、解构、模板字符串，
+      //      以及 NodeList.prototype.forEach（Chrome 51+），跑不起来就明说 ----
+      var tooOld = false;
       try {
-        // 只构造、不执行，对新内核没有任何副作用；老内核会在这里抛 SyntaxError
-        new Function("return (async function () {});");
+        tooOld = new Function("const f = () => `${1}`; return f();")() !== "1" ||
+                 typeof document.body.childNodes.forEach !== "function";
       } catch (e) {
+        tooOld = true;
+      }
+      if (tooOld) {
         var m = /Chrome\/(\d+)/.exec(navigator.userAgent);
         var box = document.createElement("div");
         box.setAttribute("style",
@@ -223,7 +260,7 @@
           "padding:12px 16px;text-align:center;");
         box.appendChild(document.createTextNode(
           "⚠ 这台设备的 WebView 内核过旧（Chrome " + (m ? m[1] : "?") +
-          "），本游戏需要 Chrome 55 以上才能运行。" +
+          "），本游戏需要 Chrome 51 以上才能运行。" +
           "请先在系统设置里更新 Android WebView 或浏览器，再重新打开本应用。"));
         document.body.appendChild(box);
       }

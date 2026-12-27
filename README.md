@@ -75,15 +75,30 @@ AI 实时出题混合模式，全部与网页版一致。
 26 专属 API，图标也补了一份不带版本限定的 `mipmap-anydpi/ic_launcher.xml` 兜底
 （自适应图标只在 `mipmap-anydpi-v26/` 里，API 25 上资源会查找落空）。
 
-但**能不能跑得起来，取决于那台设备的 WebView 内核版本，而不是安卓版本**：
+但**能不能跑得起来，取决于那台设备的 WebView 内核版本，而不是安卓版本**。
+有些盒子出厂后从没更新过 WebView，内核会停在 Chromium 52 左右，
+比目前的常见版本落后好几年。为了照顾这类设备，前端做了三件事：
 
-- `bridge.js` / `game.js` 用了 `async/await`，需要 **Chrome 55+** 的 WebView；
-- 出厂后从没更新过 WebView 的老盒子，内核可能停在 Chromium 52 左右，那就跑不起来。
+**1. JS 语法降级。** `bridge.js` / `game.js` 原本用了 `async/await`（Chrome 55+）
+和对象展开 `{...obj}`（Chrome 60+）。这些在老内核上是**解析期** SyntaxError ——
+整个脚本一行都不会执行，页面看着是好的，点什么都没反应。现已全部改写成
+Promise 链和 `Object.assign`，行为与原来一致。代码目前用到的最低要求是
+**Chrome 51**（`NodeList.prototype.forEach`）。
 
-为此 `index.html` 末尾加了一段 ES5 探测：内核不够新时，页面底部会直接弹出
-「WebView 内核过旧（Chrome xx），需要 Chrome 55 以上」的红条，而不是留一个
-点什么都没反应的死页面。看到这条红条就说明是内核问题，更新 WebView 即可，
-跟这个 APK 本身无关。
+**2. CSS 兼容。** `display: grid` 要 Chrome 57、flex 的 `gap` 要 Chrome 84，
+老内核会把这两条声明整条丢弃 —— 四个选项挤成一列，选项按钮里的字母和文字
+粘在一起。`index.html` 末尾的探测脚本会量一下内核的真实能力，给 `<html>`
+加上 `no-grid` / `no-gap` 类，`style-android.css` 末尾据此改用 flex 两列布局、
+用相邻子元素的外边距把间距补回来。**新内核上一个类都不会挂上，
+手机和现代浏览器上的表现完全不变。**
+
+> 探测没有用 `@supports (display: grid)`：`display` 接受任意标识符，
+> 老内核有可能谎报支持。直接摆一个两列 grid、量一下子元素在不在同一行更实在。
+
+**3. 更老的内核直接说明原因。** 比 Chrome 51 还老的（理论上不该再有），
+页面底部会弹出「WebView 内核过旧（Chrome xx），需要 Chrome 51 以上」的红条，
+而不是留一个点什么都没反应的死页面。看到这条红条就说明是内核问题，
+更新 WebView 即可，跟这个 APK 本身无关。
 
 另外 `style.css` 里弹层用的 `inset: 0` 是 Chrome 87 才支持的，老内核上会被整条
 丢弃、弹层缩在角落，所以 `style-android.css` 里补了一份 `top/right/bottom/left`。
