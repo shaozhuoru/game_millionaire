@@ -308,7 +308,8 @@
 }
 .ladder {
   align-self: flex-start;
-  /* 阶梯宽度跟着视口走：小屏手机收窄，电视上放宽 */
+  /* 手机横屏这一档：视口窄，收窄一点给选项腾地方。
+     大屏另有写死的宽度，见下面 @media (min-width: 1280px)。 */
   width: 150px;
   width: clamp(124px, 14vw, 215px);
   max-height: calc(100vh - 20px);
@@ -332,6 +333,19 @@
    ============================================================ */
 @media (min-width: 1280px) {
   .game-layout { gap: 28px; padding: 28px; max-width: 1500px; }
+
+  /* 这一档把阶梯的字放大到 17px，宽度就必须跟着放大，否则换行。
+     最宽的一行是安全线过关后的「🛡 第 10 题」+「¥32,000 ✓」，
+     17px 下约 170px，再加边框 2 + 阶梯内边距 16 + 行内边距 28 = 46px，
+     合计至少 216px。取 232px 留点余量。
+
+     这里写死一个数，不用上面那条 clamp(124px, 14vw, 215px)：
+     clamp() 是 Chrome 79 才有的，电视盒子常停在 Chromium 52，
+     老内核会把整条声明丢弃、悄悄退回 150px 的兜底值；
+     而且即便 clamp 生效，14vw 在 1280px 视口下也只有 179px、
+     在 1920px 下封顶 215px，都贴着 216px 的临界线。 */
+  .ladder { width: 232px; }
+
   .ladder-row { font-size: 17px; padding: 7px 14px; }
 
   .status-bar { font-size: 19px; margin-bottom: 18px; }
