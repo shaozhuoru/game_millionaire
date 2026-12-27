@@ -38,6 +38,8 @@ import java.util.Iterator;
  *   AndroidBridge.chat(json)             -> 立即返回，结果通过
  *                                           window.__aiOnResult(json) 回调
  *   AndroidBridge.exitApp()              -> 退出应用
+ *   AndroidBridge.setTextInputActive(b)  -> 告知网页焦点是否落在文本框上
+ *                                           （电视遥控器据此放行方向键给输入法）
  */
 public class AiBridge {
 
@@ -55,6 +57,12 @@ public class AiBridge {
     private final Context context;
     private final Activity activity;
     private final WebView webView;
+
+    /**
+     * 网页上的文本框是否正持有焦点。
+     * @JavascriptInterface 方法运行在 JavaBridge 线程，所以用 volatile。
+     */
+    private volatile boolean textInputActive = false;
 
     public AiBridge(Activity activity, WebView webView) {
         this.activity = activity;
@@ -290,5 +298,19 @@ public class AiBridge {
     @JavascriptInterface
     public void exitApp() {
         activity.runOnUiThread(activity::finish);
+    }
+
+    // ------------------------------------------------------------
+    // 遥控器：文本框焦点状态
+    // 网页在 focusin/focusout 时同步过来，
+    // MainActivity 据此决定要不要拦截方向键（见 dpad.js）。
+    // ------------------------------------------------------------
+    @JavascriptInterface
+    public void setTextInputActive(boolean active) {
+        textInputActive = active;
+    }
+
+    public boolean isTextInputActive() {
+        return textInputActive;
     }
 }

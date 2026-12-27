@@ -33,13 +33,41 @@ AI 实时出题混合模式，全部与网页版一致。
 
 | 设置项 | 对应原 `config.json` 字段 | 说明 |
 |---|---|---|
-| 接口地址 URL | `url` | OpenAI 兼容格式，需填到 `/v1/chat/completions` |
+| 接口地址 URL | `url` | OpenAI 兼容格式，需填到 `/v1/chat/completions`。首次打开设置页时预填 `http://127.0.0.1:8080/v1/chat/completions` |
 | API Key | `api_key` | 留空则不发送 `Authorization` 头 |
 | 模型名称 | `model` | 原样传给接口 |
 | 开启 thinking | `enable_thinking` | 关闭时会附加 `chat_template_kwargs: {"enable_thinking": false}` |
 | 附加参数 extra_body | `extra_body` | 可选，JSON 对象，会合并进请求体，用于服务端不识别上面参数时自行覆盖 |
 
 密钥保存在应用的 SharedPreferences 中（纯文本），与网页版放在 `config.json` 里的安全级别相同。
+
+---
+
+## 电视遥控器支持
+
+应用可以在只有「上下左右 + 确认 + 返回」六个键的遥控器上完整操作，无需触屏。
+
+| 遥控器按键 | 行为 |
+|---|---|
+| 上下左右 | 在可操作元素间移动光标（按屏幕上的实际位置找同方向最近的一个，不是死板的 DOM 顺序） |
+| 确认 / OK | 按下光标所在的元素，等价于点一下 |
+| 返回 | 关闭弹层 → 回开始页 → 退出应用；光标停在输入框里时，先收起输入焦点 |
+
+实现方式：原生层在 `dispatchKeyEvent` 里拦下方向键，转成字符串交给 `dpad.js`，
+由它维护一个「遥控器光标」并加上 `.dpad-focus` 高亮。选在 `dispatchKeyEvent`
+而不是 `onKeyDown`，是因为前者是 Activity 收到按键的第一站，能保证在 WebView
+自己那套方向键导航之前先拿到事件。
+
+两个细节：
+
+- **文本框聚焦时不拦截方向键**，否则遥控器就没法在输入框里打字了。网页通过
+  `AndroidBridge.setTextInputActive()` 把焦点状态同步给原生层。在电视上填 AI 配置时，
+  用遥控器把光标移到输入框、按确认唤起输入法即可。
+- **清单里加了 `LEANBACK_LAUNCHER` 与 `android:banner`**，应用会出现在 Android TV /
+  电视盒子的桌面应用栏里。手机、平板不受影响。
+
+> 大屏（宽度 ≥ 1280px）会整体放大一档字号与间距 —— 电视是坐在沙发上看，
+> 手机横屏那套紧凑尺寸会偏小。
 
 ---
 
@@ -56,15 +84,17 @@ AI 实时出题混合模式，全部与网页版一致。
 └── app/
     ├── build.gradle                  # compileSdk 34 / minSdk 26，零第三方依赖
     └── src/main/
-        ├── AndroidManifest.xml       # 横屏、联网权限、允许明文流量
+        ├── AndroidManifest.xml       # 横屏、联网权限、允许明文流量、电视桌面入口
         ├── java/com/shaozhuoru/millionaire/
-        │   ├── MainActivity.java     # WebView 容器 + 资源拦截 + 沉浸式全屏
+        │   ├── MainActivity.java     # WebView 容器 + 资源拦截 + 沉浸式全屏 + 方向键拦截
         │   └── AiBridge.java         # AI 配置读写与请求代发
+        ├── res/drawable/ic_banner.xml # 电视桌面横幅（320×180 矢量）
         └── assets/www/
             ├── index.html            # 页面结构（新增设置页与确认框）
             ├── style.css             # 原样沿用网页版
-            ├── style-android.css     # 安卓端新增：设置页样式 + 横屏低矮视口适配
+            ├── style-android.css     # 安卓端新增：设置页样式 + 横屏适配 + 电视适配 + 光标样式
             ├── bridge.js             # AI 桥接层（替代原来的 /api/chat）
+            ├── dpad.js               # 遥控器 / 方向键的焦点导航
             ├── game.js               # 游戏逻辑（改动见下）
             ├── audio.js              # 原样沿用，Web Audio 实时合成音效
             ├── questions.js          # 奖金阶梯与安全线
@@ -72,12 +102,13 @@ AI 实时出题混合模式，全部与网页版一致。
             └── questions_primary.js  # 小学语文题库 150 题
 ```
 
-`game.js` 相对网页版的改动，都集中在四个地方：
+`game.js` 相对网页版的改动，都集中在五个地方：
 
 1. `callAI()` 改为调用 `AiBridge.chat()`；
-2. 新增 AI 设置页的读写与连通性测试；
+2. 新增 AI 设置页的读写与连通性测试（接口地址未填过时预填默认值）；
 3. `walkAway()` 的 `confirm()` 换成页面内确认框；
-4. 新增 `window.__androidBack()` 响应安卓返回键（游戏中会先确认，避免误触丢进度）。
+4. 新增 `window.__androidBack()` 响应安卓返回键（游戏中会先确认，避免误触丢进度）；
+5. `renderLadder()` 结束时把当前题号那一行滚进阶梯的可视范围。
 
 ---
 
@@ -114,11 +145,15 @@ APK 用 debug 密钥签名，可直接安装。Android 会提示「未知来源�
 ## 使用
 
 1. 启动应用，先点右上角 **「⚙ AI 设置」**；
-2. 填入接口地址（如 `http://192.168.1.27:8080/v1/chat/completions`）、API Key、模型名称，
-   点 **「保存并测试」** 确认连通；
+2. 填入接口地址（首次打开已预填 `http://127.0.0.1:8080/v1/chat/completions`，
+   改成自己的地址即可，例如 `http://192.168.1.27:8080/v1/chat/completions`）、
+   API Key、模型名称，点 **「保存并测试」** 确认连通；
 3. 返回开始页，选择题库；
 4. 需要 AI 出题时勾选 **「AI 实时出题混合」**（未配置接口时该项置灰不可选）；
 5. 「问观众」「问亲友」两个锦囊同样依赖 AI，未配置时会提示先去设置。
+
+> 电视上没有触屏时，用遥控器把光标移到输入框、按「确认」唤起输入法打字即可；
+> 填完按「返回」收起输入法，再按一次返回才会退出。
 
 **不配置 AI 也完全可以玩** —— 只用固定题库和 50:50 锦囊即可，只是没有 AI 出题、
 问观众、问亲友三项功能。
@@ -135,6 +170,10 @@ APK 用 debug 密钥签名，可直接安装。Android 会提示「未知来源�
 - **横屏**：`android:screenOrientation="sensorLandscape"`，允许左右两个横屏方向。
 - **横屏适配**：手机横屏可视高度通常只有 320~430px，`style-android.css` 里按
   `max-height: 560px` 和 `400px` 两档压缩了留白与字号，否则题目和选项会被挤出屏幕。
+- **游戏页布局锁定**：`style.css` 末尾有一条给「桌面浏览器把窗口拖窄」准备的规则
+  （`@media (max-width: 860px)`），会把 `.game-layout` 改成上下堆叠、选项塌成一列。
+  手机横屏的 CSS 宽度常落在 800~880px，正好命中它，奖金阶梯就会被甩到屏幕底部。
+  `style-android.css` 在 `style.css` 之后加载，靠源顺序把这几条改回「阶梯在左、题目在右」。
 - **明文流量**：清单里设了 `usesCleartextTraffic="true"`，因为局域网内的推理服务多为 `http`。
   若要收紧，可改用 `network_security_config` 只放行内网网段。
 - **题库修改**：编辑 `questions_general.js` / `questions_primary.js`，

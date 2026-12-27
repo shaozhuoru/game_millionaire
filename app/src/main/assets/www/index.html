@@ -37,7 +37,7 @@
         <div class="bank-select">
           <p class="bank-hint">请选择题库开始游戏：</p>
           <div class="bank-cards">
-            <button class="bank-card" data-bank="general">
+            <button class="bank-card" data-bank="general" data-dpad-default>
               <span class="bank-icon">📚</span>
               <span class="bank-name">通用知识</span>
               <span class="bank-desc">150 道百科题 · 每局随机抽 15 道</span>
@@ -131,7 +131,7 @@
         <div class="field">
           <label for="set-url">接口地址 URL</label>
           <input id="set-url" type="text" inputmode="url" autocomplete="off" spellcheck="false"
-                 placeholder="http://192.168.1.27:8080/v1/chat/completions">
+                 placeholder="http://127.0.0.1:8080/v1/chat/completions">
         </div>
 
         <div class="field">
@@ -197,6 +197,7 @@
   </div>
 
   <script src="bridge.js"></script>
+  <script src="dpad.js"></script>
   <script src="questions.js"></script>
   <script src="questions_general.js"></script>
   <script src="questions_primary.js"></script>

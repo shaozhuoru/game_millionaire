@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  电视桌面横幅。Android TV 规范要求 320×180（xhdpi）。
+  用矢量实现，避免往仓库里塞位图。
+  皇冠沿用启动图标的路径，等比放大到 1.8 倍并居中。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- 底色 -->
+    <path
+        android:fillColor="#050A30"
+        android:pathData="M0,0 h320 v180 h-320 z" />
+
+    <!-- 上下两道暗蓝光带，做出纵深 -->
+    <path
+        android:fillColor="#12239C"
+        android:fillAlpha="0.45"
+        android:pathData="M0,0 h320 v34 h-320 z" />
+    <path
+        android:fillColor="#0A1560"
+        android:fillAlpha="0.75"
+        android:pathData="M0,146 h320 v34 h-320 z" />
+
+    <!-- 冠体：三个尖角 -->
+    <path
+        android:fillColor="#F5C518"
+        android:pathData="M116.8,118.8 L116.8,61.2 L140.2,88.2 L160,46.8 L179.8,88.2 L203.2,61.2 L203.2,118.8 Z" />
+
+    <!-- 冠座 -->
+    <path
+        android:fillColor="#E0A81E"
+        android:pathData="M116.8,126 L203.2,126 L203.2,140.4 L116.8,140.4 Z" />
+
+    <!-- 三颗宝石 -->
+    <path
+        android:fillColor="#FFF3C4"
+        android:pathData="M151,37.8 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
+    <path
+        android:fillColor="#FFF3C4"
+        android:pathData="M109.6,52.2 a7.2,7.2 0 1,0 14.4,0 a7.2,7.2 0 1,0 -14.4,0" />
+    <path
+        android:fillColor="#FFF3C4"
+        android:pathData="M196,52.2 a7.2,7.2 0 1,0 14.4,0 a7.2,7.2 0 1,0 -14.4,0" />
+</vector>

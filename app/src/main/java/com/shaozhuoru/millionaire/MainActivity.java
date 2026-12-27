@@ -5,6 +5,8 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.view.View;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -35,8 +37,12 @@ public class MainActivity extends Activity {
 
     private static final String JS_BRIDGE_NAME = "AndroidBridge";
 
+    /** 遥控器按键节流间隔，防止长按方向键时按键事件刷屏 */
+    private static final long KEY_THROTTLE_MS = 70;
+
     private WebView webView;
     private AiBridge aiBridge;
+    private long lastKeyAt = 0;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -89,6 +95,54 @@ public class MainActivity extends Activity {
             webView = null;
         }
         super.onDestroy();
+    }
+
+    // ------------------------------------------------------------
+    // 电视遥控器 / 方向键支持
+    //
+    // 拦在 dispatchKeyEvent 而不是 onKeyDown：前者是 Activity 收到按键
+    // 的第一站，无论 WebView 内部有没有自己的一套方向键导航，
+    // 都能保证先经过这里。
+    //
+    // 文本框聚焦时（电视上用遥控器打字）不拦截，把方向键让给输入法。
+    // 返回键 KEYCODE_BACK 不在这里处理，仍走下面的 onBackPressed()。
+    // ------------------------------------------------------------
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        String key = dpadKeyOf(event.getKeyCode());
+        if (key == null || (aiBridge != null && aiBridge.isTextInputActive())) {
+            return super.dispatchKeyEvent(event);
+        }
+
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            long now = SystemClock.uptimeMillis();
+            if (now - lastKeyAt >= KEY_THROTTLE_MS) {
+                lastKeyAt = now;
+                sendKeyToWeb(key);
+            }
+        }
+        // 一律消费掉，避免 WebView 再按自己的规则处理方向键
+        return true;
+    }
+
+    private static String dpadKeyOf(int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_DPAD_UP:      return "up";
+            case KeyEvent.KEYCODE_DPAD_DOWN:    return "down";
+            case KeyEvent.KEYCODE_DPAD_LEFT:    return "left";
+            case KeyEvent.KEYCODE_DPAD_RIGHT:   return "right";
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER: return "enter";
+            case KeyEvent.KEYCODE_ESCAPE:       return "back";
+            default:                            return null;
+        }
+    }
+
+    private void sendKeyToWeb(String key) {
+        if (webView == null) return;
+        // dispatchKeyEvent 本身就在主线程，可以直接调 evaluateJavascript
+        webView.evaluateJavascript("window.__onDpad && window.__onDpad('" + key + "');", null);
     }
 
     // ------------------------------------------------------------

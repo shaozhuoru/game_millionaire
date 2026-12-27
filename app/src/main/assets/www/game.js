@@ -101,6 +101,8 @@ function newState() {
 function showScreen(id) {
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   $(id).classList.add("active");
+  // 换屏后旧的遥控器光标所在的元素已经不可见了，清掉
+  if (window.__dpadReset) window.__dpadReset();
 }
 
 // ---------- 奖金阶梯 ----------
@@ -116,6 +118,13 @@ function renderLadder() {
     const shield = SAFE_QUESTIONS.includes(i) ? "🛡 " : "";
     row.innerHTML = `<span>${shield}第 ${i + 1} 题</span><span class="amt">${fmt(AMOUNTS[i])}</span>`;
     el.appendChild(row);
+  }
+
+  // 让当前题号那一行始终落在阶梯的可视范围内。
+  // 阶梯自己是滚动容器，这里直接调 scrollTop，不会牵动整页。
+  const cur = el.querySelector(".ladder-row.current");
+  if (cur) {
+    el.scrollTop = Math.max(0, cur.offsetTop - el.clientHeight / 2 + cur.offsetHeight / 2);
   }
 }
 
@@ -699,6 +708,10 @@ function escapeHtml(s) {
 // ============================================================
 // AI 接口设置
 // ============================================================
+
+/** 接口地址的默认值：设备本机的 OpenAI 兼容服务 */
+const DEFAULT_AI_URL = "http://127.0.0.1:8080/v1/chat/completions";
+
 function refreshAiUi() {
   const ok = window.AiBridge.isConfigured();
   const box = $("ai-mix");
@@ -717,7 +730,8 @@ function refreshAiUi() {
 
 function openSettings() {
   const cfg = window.AiBridge.getConfig();
-  $("set-url").value = cfg.url || "";
+  // 从没填过时直接给出默认地址，省得对着空框猜格式
+  $("set-url").value = cfg.url || DEFAULT_AI_URL;
   $("set-key").value = cfg.apiKey || "";
   $("set-model").value = cfg.model || "";
   $("set-thinking").checked = cfg.enableThinking === true;
@@ -778,6 +792,16 @@ async function testSettings() {
 // ============================================================
 window.__androidBack = async function () {
   const cur = document.querySelector(".screen.active");
+
+  // 光标停在输入框里时（电视上用遥控器打字），返回键先收起输入焦点，
+  // 再按正常逻辑返回，避免一按就把整页退掉
+  const a = document.activeElement;
+  if (a && (a.tagName === "TEXTAREA" ||
+            (a.tagName === "INPUT" && a.type !== "checkbox" && a.type !== "radio"))) {
+    a.blur();
+    if (window.__dpadReset) window.__dpadReset();
+    return;
+  }
 
   // 弹层 / 加载层打开时，返回键优先关闭它们
   if (!$("loading").classList.contains("hidden")) return;

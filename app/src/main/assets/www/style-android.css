@@ -283,6 +283,95 @@
   .btn-walk { font-size: 11.5px; padding: 5px 11px; }
 }
 
+/* ============================================================
+   游戏页布局锁定
+   —— 必须放在文件最后，才能压过 style.css 里的窄窗口规则 ——
+
+   style.css 末尾有这么一条，是给「桌面浏览器把窗口拖窄」准备的：
+
+       @media (max-width: 860px) {
+         .game-layout { flex-direction: column-reverse; }  // 阶梯掉到下面
+         .ladder      { width: 100%; max-height: 180px; }  // 且被截断
+         .options     { grid-template-columns: 1fr; }      // 选项塌成一列
+         .action-bar  { flex-direction: column; }
+       }
+
+   手机横屏的 CSS 宽度通常只有 800~880px，正好落进去，
+   于是奖金阶梯被挤到屏幕底部、选项排成一列把内容顶出屏幕。
+   横屏版永远要的是「阶梯在左、题目在右」，这里全部改回来。
+   （本文件在 style.css 之后加载，权重相同时后写的规则生效，
+     所以不需要 !important。）
+   ============================================================ */
+.game-layout {
+  flex-direction: row;
+  align-items: stretch;
+}
+.ladder {
+  align-self: flex-start;
+  /* 阶梯宽度跟着视口走：小屏手机收窄，电视上放宽 */
+  width: 150px;
+  width: clamp(124px, 14vw, 215px);
+  max-height: calc(100vh - 20px);
+}
+.stage { min-width: 0; }
+.options { grid-template-columns: 1fr 1fr; }
+.action-bar { flex-direction: row; }
+
+/* 游戏页严格占满一屏（而不是被内容撑高后整页滚动），
+   这样万一矮屏上放不下，滚动发生在题目区内部，
+   奖金阶梯始终固定在左侧不动。
+   #app 是 min-height:100vh 的列向 flex 容器，
+   这里给 .screen 解除 min-height:auto 的内容下限即可。 */
+#screen-game { min-height: 0; }
+.stage { min-height: 0; overflow-y: auto; }
+
+/* ============================================================
+   电视 / 大屏适配
+   电视一般 1920×1080 起，而且是坐在沙发上看，
+   手机横屏那套紧凑尺寸会偏小。
+   ============================================================ */
+@media (min-width: 1280px) {
+  .game-layout { gap: 28px; padding: 28px; max-width: 1500px; }
+  .ladder-row { font-size: 17px; padding: 7px 14px; }
+
+  .status-bar { font-size: 19px; margin-bottom: 18px; }
+  #status-prize { font-size: 22px; }
+
+  .question-box { padding: 30px 36px; }
+  #question-text { font-size: 27px; }
+
+  .options { gap: 16px; }
+  .option { font-size: 20px; padding: 17px 26px 17px 20px; }
+  .option .letter { font-size: 21px; }
+
+  .confirm-bar { font-size: 19px; }
+  .btn-confirm, .btn-cancel { font-size: 19px; padding: 11px 38px; }
+
+  .lifeline { font-size: 18px; padding: 12px 24px; }
+  .btn-walk { font-size: 18px; padding: 12px 26px; }
+
+  .game-title { font-size: 46px; letter-spacing: 11px; }
+  .start-box { max-width: 820px; }
+  .rules { font-size: 15px; }
+  .bank-name { font-size: 20px; }
+  .settings-box { max-width: 760px; }
+}
+
+/* ============================================================
+   遥控器光标（见 dpad.js）
+   注意 .option 用了 clip-path，outline 和外发光都会被裁掉，
+   所以主要靠内描边 + 提亮来表现选中。
+   ============================================================ */
+.dpad-focus {
+  box-shadow: inset 0 0 0 3px var(--gold), 0 0 20px rgba(245, 197, 24, 0.45);
+}
+.dpad-focus.option {
+  border-color: var(--gold);
+  filter: brightness(1.18);
+}
+.dpad-focus.bank-card,
+.dpad-focus.lifeline { transform: translateY(-2px); }
+
 /* 触屏设备上没有真正的 hover，去掉粘滞的高亮与位移 */
 @media (hover: none) {
   .btn-main:hover,
