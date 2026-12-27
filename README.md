@@ -1,5 +1,7 @@
 # 《百万富翁》问答游戏 · 安卓横屏版
 
+https://github.com/user-attachments/assets/ca9acbe6-f37a-4e6c-a8b6-175b7a7672ec
+
 在网页版（`20261224a`）基础上移植的 Android 应用：**强制横屏**、**去掉本地 Python 服务**、
 **AI 接口在应用内配置**。前端沿用原有的 HTML/CSS/JS，由 WebView 承载。
 
