@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1128">
+<title>百万富翁 · Millionaire</title>
+<style>
+  :root {
+    --bg-0: #050a1a;
+    --bg-1: #0a1128;
+    --bg-2: #131f45;
+    --line: #2a3a6b;
+    --gold: #f5c542;
+    --gold-dim: #b8912c;
+    --blue: #2f6fd0;
+    --blue-lit: #4a90e2;
+    --text: #eaf0ff;
+    --text-dim: #93a3cc;
+    --ok: #35c759;
+    --bad: #e2453c;
+    --warn: #f0932b;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background: radial-gradient(120% 90% at 50% 0%, var(--bg-2) 0%, var(--bg-1) 45%, var(--bg-0) 100%);
+    color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    display: flex;
+    justify-content: center;
+    padding: 16px 12px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .app { width: 100%; max-width: 900px; }
+
+  /* ---------- 通用 ---------- */
+  .hidden { display: none !important; }
+
+  .btn {
+    font: inherit;
+    color: var(--text);
+    background: linear-gradient(180deg, var(--blue-lit), var(--blue));
+    border: 1px solid #6aa8ee;
+    border-radius: 999px;
+    padding: 12px 28px;
+    cursor: pointer;
+    transition: transform .12s, filter .12s, opacity .12s;
+  }
+  .btn:hover { filter: brightness(1.12); }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .35; cursor: not-allowed; filter: none; transform: none; }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+    padding: 8px 18px;
+    font-size: 14px;
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--gold-dim); }
+
+  /* ---------- 开始页 ---------- */
+  .start { text-align: center; padding: 8vh 8px; }
+
+  .start h1 {
+    margin: 0;
+    font-size: clamp(38px, 11vw, 76px);
+    letter-spacing: .12em;
+    color: var(--gold);
+    text-shadow: 0 0 28px rgba(245, 197, 66, .35);
+  }
+  .start .sub {
+    margin: 10px 0 34px;
+    color: var(--text-dim);
+    letter-spacing: .3em;
+    font-size: 13px;
+  }
+
+  .rules {
+    margin: 34px auto 0;
+    max-width: 520px;
+    text-align: left;
+    font-size: 14px;
+    line-height: 1.9;
+    color: var(--text-dim);
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+  }
+  .rules b { color: var(--gold); font-weight: 600; }
+  .rules ul { margin: 0; padding-left: 1.2em; }
+
+  /* ---------- 游戏页布局 ---------- */
+  .stage {
+    display: grid;
+    grid-template-columns: 1fr 210px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .topbar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .prize-now { color: var(--gold); font-size: 22px; font-weight: 700; letter-spacing: .02em; }
+
+  /* ---------- 题目区 ---------- */
+  .question-card {
+    background: linear-gradient(180deg, rgba(47,111,208,.16), rgba(10,17,40,.55));
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 22px 20px;
+    margin-bottom: 16px;
+  }
+  .q-index { font-size: 12px; color: var(--gold-dim); letter-spacing: .18em; margin-bottom: 10px; }
+  .q-text { font-size: clamp(17px, 2.4vw, 21px); line-height: 1.65; font-weight: 600; }
+
+  .options { display: grid; gap: 10px; }
+
+  .opt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    font-size: 16px;
+    color: var(--text);
+    background: linear-gradient(180deg, rgba(47,111,208,.22), rgba(10,17,40,.4));
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 13px 20px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, transform .1s;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--blue-lit); background: linear-gradient(180deg, rgba(74,144,226,.34), rgba(10,17,40,.4)); }
+  .opt:active:not(:disabled) { transform: scale(.99); }
+  .opt:disabled { cursor: default; }
+
+  .opt .key {
+    color: var(--gold);
+    font-weight: 700;
+    min-width: 1.2em;
+  }
+
+  .opt.selected { border-color: var(--warn); background: linear-gradient(180deg, rgba(240,147,43,.3), rgba(10,17,40,.4)); }
+  .opt.correct  { border-color: var(--ok);  background: linear-gradient(180deg, rgba(53,199,89,.38), rgba(10,17,40,.4)); }
+  .opt.wrong    { border-color: var(--bad); background: linear-gradient(180deg, rgba(226,69,60,.34), rgba(10,17,40,.4)); }
+  .opt.faded    { opacity: .22; }
+
+  .actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .actions .btn { flex: 1 1 auto; min-width: 120px; }
+
+  /* ---------- 工具（lifeline） ---------- */
+  .lifelines { display: flex; gap: 8px; margin-bottom: 14px; }
+  .ll {
+    flex: 1;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text);
+    background: rgba(47,111,208,.16);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 6px;
+    cursor: pointer;
+    transition: border-color .15s, opacity .15s;
+  }
+  .ll:hover:not(:disabled) { border-color: var(--gold-dim); }
+  .ll:disabled { opacity: .3; cursor: not-allowed; }
+  .ll.used { text-decoration: line-through; opacity: .3; }
+  .ll .ico { display: block; font-size: 17px; margin-bottom: 2px; }
+
+  /* ---------- 奖金阶梯 ---------- */
+  .ladder {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 8px;
+    background: rgba(5, 10, 26, .5);
+  }
+  .rung {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .rung .no { opacity: .55; }
+  .rung.safe { color: var(--gold-dim); }
+  .rung.done { color: var(--text-dim); }
+  .rung.current {
+    background: linear-gradient(90deg, var(--gold), #e0a81e);
+    color: #201500;
+    font-weight: 700;
+  }
+  .rung.current .no { opacity: .7; }
+
+  /* ---------- 弹层 ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 6, 18, .82);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 20;
+    animation: fade .2s ease;
+  }
+  @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+
+  .panel {
+    background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 28px 26px;
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+  }
+  .panel h2 { margin: 0 0 6px; font-size: 26px; }
+  .panel .big { font-size: 40px; color: var(--gold); font-weight: 800; margin: 10px 0 4px; font-variant-numeric: tabular-nums; }
+  .panel p { color: var(--text-dim); line-height: 1.8; font-size: 14px; margin: 8px 0 0; }
+  .panel .btn { margin-top: 22px; width: 100%; }
+
+  /* 观众投票 */
+  .vote { display: flex; align-items: flex-end; justify-content: center; gap: 16px; height: 130px; margin: 18px 0 4px; }
+  .vote .bar { width: 44px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .vote .fill {
+    width: 100%;
+    background: linear-gradient(180deg, var(--blue-lit), var(--blue));
+    border-radius: 4px 4px 0 0;
+    transition: height .6s cubic-bezier(.2,.8,.3,1);
+  }
+  .vote .pct { font-size: 12px; margin-top: 6px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .vote .lbl { font-size: 12px; color: var(--gold); font-weight: 700; }
+
+  /* 结果页 */
+  .result-stats { display: flex; justify-content: center; gap: 28px; margin-top: 16px; }
+  .result-stats div { font-size: 13px; color: var(--text-dim); }
+  .result-stats b { display: block; font-size: 22px; color: var(--text); font-variant-numeric: tabular-nums; }
+
+  /* ---------- 窄屏 ---------- */
+  @media (max-width: 720px) {
+    .stage { grid-template-columns: 1fr; }
+    .ladder { order: 2; }
+    .ladder .rung { font-size: 12px; padding: 4px 8px; }
+    .opt { font-size: 15px; padding: 12px 16px; }
+    .actions .btn { min-width: 0; font-size: 14px; padding: 11px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ 开始页 ============ -->
+  <section id="screen-start" class="start">
+    <h1>百万富翁</h1>
+    <div class="sub">WHO WANTS TO BE A MILLIONAIRE</div>
+    <button class="btn" id="btn-start" style="font-size:18px;padding:14px 48px;">开始游戏</button>
+
+    <div class="rules">
+      <ul>
+        <li>连续答对 <b>15</b> 题，赢走 <b>10,000,000</b>。</li>
+        <li>答错一题即出局，奖金退回到最近通过的<b>安全线</b>（第 5 题 / 第 10 题）。</li>
+        <li>三个求助各限一次：<b>50:50</b>、<b>观众投票</b>、<b>跳过本题</b>。</li>
+        <li>任何时候都可以「<b>拿钱走人</b>」，锁定当前奖金。</li>
+        <li>键盘：<b>1-4</b> 选答案，<b>Enter</b> 锁定，<b>Esc</b> 关闭弹窗。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ 游戏页 ============ -->
+  <section id="screen-game" class="stage hidden">
+
+    <div class="topbar">
+      <div>当前可赢 <span class="prize-now" id="prize-now">1,000</span></div>
+      <div id="safe-hint">安全线 10,000</div>
+    </div>
+
+    <div>
+      <div class="lifelines">
+        <button class="ll" id="ll-fifty"><span class="ico">½</span>50:50</button>
+        <button class="ll" id="ll-audience"><span class="ico">◔</span>观众投票</button>
+        <button class="ll" id="ll-skip"><span class="ico">»</span>跳过本题</button>
+      </div>
+
+      <div class="question-card">
+        <div class="q-index" id="q-index">问题 1 / 15</div>
+        <div class="q-text" id="q-text"></div>
+      </div>
+
+      <div class="options" id="options"></div>
+
+      <div class="actions">
+        <button class="btn" id="btn-lock" disabled>锁定答案</button>
+        <button class="btn btn-ghost" id="btn-walk">拿钱走人</button>
+      </div>
+    </div>
+
+    <aside class="ladder" id="ladder"></aside>
+  </section>
+
+  <!-- ============ 结果页 ============ -->
+  <section id="screen-end" class="start hidden">
+    <h1 id="end-title" style="font-size:clamp(28px,7vw,46px)"></h1>
+    <div class="sub" id="end-sub"></div>
+    <div class="big" id="end-prize" style="font-size:52px;color:var(--gold);font-weight:800;margin:14px 0;"></div>
+    <div class="result-stats">
+      <div><b id="stat-correct">0</b>答对题数</div>
+      <div><b id="stat-lifeline">0</b>剩余求助</div>
+    </div>
+    <button class="btn" id="btn-again" style="margin-top:34px;">再来一局</button>
+  </section>
+
+</div>
+
+<!-- 弹层容器 -->
+<div id="overlay" class="overlay hidden"></div>
+
+<script>
+"use strict";
+
+/* =========================================================
+ * 题库：answer 为正确选项在 options 数组中的下标
+ * ========================================================= */
+const QUESTIONS = [
+  { q: "「床前明月光」的下一句是？",
+    options: ["疑是地上霜", "举头望明月", "低头思故乡", "月是故乡明"],
+    answer: 0 },
+
+  { q: "太阳系中体积最大的行星是哪一颗？",
+    options: ["地球", "火星", "木星", "土星"],
+    answer: 2 },
+
+  { q: "《红楼梦》的作者一般认为是谁？",
+    options: ["罗贯中", "曹雪芹", "施耐庵", "吴承恩"],
+    answer: 1 },
+
+  { q: "水的化学式是下列哪一个？",
+    options: ["CO₂", "H₂O", "O₂", "NaCl"],
+    answer: 1 },
+
+  { q: "中国流程最长的河流是哪一条？",
+    options: ["黄河", "长江", "珠江", "黑龙江"],
+    answer: 1 },
+
+  { q: "珠穆朗玛峰位于中国与下列哪个国家的边界上？",
+    options: ["印度", "尼泊尔", "俄罗斯", "巴基斯坦"],
+    answer: 1 },
+
+  { q: "光在真空中的传播速度约为每秒多少？",
+    options: ["3 万公里", "30 万公里", "300 万公里", "3000 公里"],
+    answer: 1 },
+
+  { q: "第二次世界大战于哪一年结束？",
+    options: ["1943 年", "1944 年", "1945 年", "1946 年"],
+    answer: 2 },
+
+  { q: "人体中面积最大的器官是哪一个？",
+    options: ["肝脏", "皮肤", "大脑", "肺"],
+    answer: 1 },
+
+  { q: "元素周期表中原子序数为 26 的元素是？",
+    options: ["铜", "铁", "锌", "镍"],
+    answer: 1 },
+
+  { q: "世界上国土面积最大的国家是？",
+    options: ["中国", "美国", "加拿大", "俄罗斯"],
+    answer: 3 },
+
+  { q: "快速排序（Quicksort）的平均时间复杂度是？",
+    options: ["O(n)", "O(n log n)", "O(n²)", "O(log n)"],
+    answer: 1 },
+
+  { q: "「薛定谔的猫」这一思想实验主要用来描述什么问题？",
+    options: ["相对论的时间膨胀", "量子叠加态", "热力学第二定律", "混沌理论"],
+    answer: 1 },
+
+  { q: "在 JavaScript 中，表达式 typeof null 的返回值是？",
+    options: ['"null"', '"undefined"', '"object"', '"boolean"'],
+    answer: 2 },
+
+  { q: "图灵在二战期间的主要贡献，是破译了德国的哪一套密码系统？",
+    options: ["Enigma", "Lorenz", "Purple", "Rainbow"],
+    answer: 0 },
+];
+
+/* 奖金阶梯：第 i 题答对后可赢的金额 */
+const PRIZES = [1000, 2000, 3000, 5000, 10000, 20000, 40000, 80000,
+                160000, 320000, 640000, 1250000, 2500000, 5000000, 10000000];
+
+/* 安全线：答对这些题后，即使之后答错也保住该金额 */
+const SAFE_RUNGS = new Set([4, 9]);   // 下标（第 5 题、第 10 题）
+
+/* =========================================================
+ * 状态
+ * ========================================================= */
+const state = {
+  order: [],          // 题目顺序（每局洗牌）
+  index: 0,           // 当前题下标
+  selected: null,     // 已选中但未锁定的选项
+  locked: false,      // 是否正在揭晓答案
+  correct: 0,
+  passed: new Set(),  // 已答对的题目下标（跳过不算在内）
+  lifelines: { fifty: true, audience: true, skip: true },
+  hiddenOptions: new Set(),
+};
+
+/* =========================================================
+ * DOM
+ * ========================================================= */
+const $ = (id) => document.getElementById(id);
+const el = {
+  start: $("screen-start"), game: $("screen-game"), end: $("screen-end"),
+  overlay: $("overlay"),
+  prizeNow: $("prize-now"), safeHint: $("safe-hint"),
+  qIndex: $("q-index"), qText: $("q-text"), options: $("options"),
+  ladder: $("ladder"),
+  lock: $("btn-lock"), walk: $("btn-walk"),
+  llFifty: $("ll-fifty"), llAudience: $("ll-audience"), llSkip: $("ll-skip"),
+};
+
+const fmt = (n) => n.toLocaleString("en-US");
+const shuffle = (arr) => {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+/** 答对第 index 题后持有的金额；index 为 0 时表示尚未答对任何题 */
+function heldPrize(index) {
+  return index > 0 ? PRIZES[index - 1] : 0;
+}
+
+/** 答错时能保住的金额：最近一条真正答对过的安全线 */
+function safePrize() {
+  let best = 0;
+  for (const r of SAFE_RUNGS) {
+    if (state.passed.has(r)) best = PRIZES[r];
+  }
+  return best;
+}
+
+/* =========================================================
+ * 渲染
+ * ========================================================= */
+function renderLadder() {
+  el.ladder.innerHTML = "";
+  for (let i = PRIZES.length - 1; i >= 0; i--) {
+    const row = document.createElement("div");
+    const isCurrent = i === state.correct;
+    row.className = "rung"
+      + (isCurrent ? " current" : "")
+      + (i < state.correct ? " done" : "")
+      + (SAFE_RUNGS.has(i) ? " safe" : "");
+    row.innerHTML = `<span class="no">${i + 1}</span><span>${fmt(PRIZES[i])}</span>`;
+    el.ladder.appendChild(row);
+  }
+}
+
+function renderQuestion() {
+  const item = QUESTIONS[state.order[state.index]];
+  state.selected = null;
+  state.locked = false;
+  state.hiddenOptions.clear();
+
+  el.qIndex.textContent = `问题 ${state.index + 1} / ${QUESTIONS.length}`;
+  el.qText.textContent = item.q;
+  el.prizeNow.textContent = fmt(heldPrize(state.index) || PRIZES[0]);
+
+  const nextSafe = [...SAFE_RUNGS].find((r) => !state.passed.has(r));
+  el.safeHint.textContent = nextSafe === undefined
+    ? "已无安全线"
+    : `答对第 ${nextSafe + 1} 题保底 ${fmt(PRIZES[nextSafe])}`;
+
+  el.options.innerHTML = "";
+  item.options.forEach((text, i) => {
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.type = "button";
+    b.dataset.i = String(i);
+    b.innerHTML = `<span class="key">${"ABCD"[i]}</span><span>${text}</span>`;
+    b.addEventListener("click", () => onSelect(i));
+    el.options.appendChild(b);
+  });
+
+  el.lock.disabled = true;
+  el.walk.disabled = false;
+  renderLadder();
+}
+
+function setLifelineUI() {
+  const map = [[el.llFifty, "fifty"], [el.llAudience, "audience"], [el.llSkip, "skip"]];
+  for (const [btn, key] of map) {
+    btn.disabled = !state.lifelines[key] || state.locked;
+    btn.classList.toggle("used", !state.lifelines[key]);
+  }
+}
+
+function optionButtons() {
+  return Array.from(el.options.querySelectorAll(".opt"));
+}
+
+/* =========================================================
+ * 交互
+ * ========================================================= */
+function onSelect(i) {
+  if (state.locked || state.hiddenOptions.has(i)) return;
+
+  state.selected = i;
+  for (const b of optionButtons()) {
+    b.classList.toggle("selected", Number(b.dataset.i) === i);
+  }
+  el.lock.disabled = false;
+}
+
+function lockAnswer() {
+  if (state.locked || state.selected === null) return;
+  state.locked = true;
+  setLifelineUI();
+  el.lock.disabled = true;
+  el.walk.disabled = true;
+
+  const item = QUESTIONS[state.order[state.index]];
+  const picked = state.selected;
+  const btns = optionButtons();
+
+  // 悬念：先亮出选择，停一拍再揭晓
+  setTimeout(() => {
+    for (const b of btns) b.disabled = true;
+    btns[picked].classList.remove("selected");
+
+    if (picked === item.answer) {
+      btns[picked].classList.add("correct");
+      setTimeout(advance, 1100);
+    } else {
+      btns[picked].classList.add("wrong");
+      btns[item.answer].classList.add("correct");
+      setTimeout(() => endGame(false), 1400);
+    }
+  }, 900);
+}
+
+function advance() {
+  state.passed.add(state.index);
+  state.correct++;
+  state.index++;
+
+  if (state.index >= QUESTIONS.length) {
+    endGame(true);
+    return;
+  }
+  renderQuestion();
+  setLifelineUI();
+}
+
+/* ---------- 50:50 ---------- */
+function useFifty() {
+  if (!state.lifelines.fifty || state.locked) return;
+  const item = QUESTIONS[state.order[state.index]];
+  const wrong = shuffle(item.options.map((_, i) => i).filter((i) => i !== item.answer));
+  for (const i of wrong.slice(0, 2)) {
+    state.hiddenOptions.add(i);
+    const b = optionButtons()[i];
+    b.classList.add("faded");
+    b.disabled = true;
+    if (state.selected === i) { state.selected = null; el.lock.disabled = true; }
+  }
+  state.lifelines.fifty = false;
+  setLifelineUI();
+}
+
+/* ---------- 观众投票 ---------- */
+function useAudience() {
+  if (!state.lifelines.audience || state.locked) return;
+  state.lifelines.audience = false;
+  setLifelineUI();
+
+  const item = QUESTIONS[state.order[state.index]];
+  const difficulty = state.index;                    // 越靠后观众越不可靠
+  const correctShare = Math.max(38, 80 - difficulty * 2.6) + Math.random() * 8;
+  const rest = 100 - correctShare;
+
+  // 把剩余票分给其它选项，正确项之外的票按随机权重摊开
+  const others = [0, 1, 2, 3].filter((i) => i !== item.answer && !state.hiddenOptions.has(i));
+  const weights = others.map(() => Math.random() + 0.15);
+  const wSum = weights.reduce((a, b) => a + b, 0);
+
+  const shares = [0, 0, 0, 0];
+  shares[item.answer] = correctShare;
+  others.forEach((idx, k) => { shares[idx] = (weights[k] / wSum) * rest; });
+
+  // 被 50:50 抹掉的选项没有票
+  for (const i of state.hiddenOptions) shares[i] = 0;
+
+  showOverlay(`
+    <div class="panel">
+      <h2>观众投票</h2>
+      <div class="vote">
+        ${[0, 1, 2, 3].map((i) => `
+          <div class="bar">
+            <div class="fill" data-h="${shares[i].toFixed(1)}" style="height:0"></div>
+            <div class="pct">${shares[i] < 0.5 ? "—" : Math.round(shares[i]) + "%"}</div>
+            <div class="lbl">${"ABCD"[i]}</div>
+          </div>`).join("")}
+      </div>
+      <p>观众的答案仅供参考，也可能被误导。</p>
+      <button class="btn" data-close>知道了</button>
+    </div>
+  `);
+
+  // 下一帧再撑高度，触发过渡动画
+  requestAnimationFrame(() => {
+    document.querySelectorAll(".vote .fill").forEach((f) => {
+      f.style.height = Math.max(2, Number(f.dataset.h)) + "%";
+    });
+  });
+}
+
+/* ---------- 跳过 ---------- */
+function useSkip() {
+  if (!state.lifelines.skip || state.locked) return;
+  state.lifelines.skip = false;
+  setLifelineUI();
+
+  // 跳过不计入答对，但也不会因答错出局，直接进入下一题
+  if (state.index >= QUESTIONS.length - 1) {
+    endGame(true, true);   // 已是最后一题，跳过等同于收手
+    return;
+  }
+  state.index++;
+  renderQuestion();
+  setLifelineUI();
+}
+
+/* ---------- 拿钱走人 ---------- */
+function walkAway() {
+  if (state.locked) return;
+  endGame(true, true);
+}
+
+/* =========================================================
+ * 弹层 / 结算
+ * ========================================================= */
+function showOverlay(html) {
+  el.overlay.innerHTML = html;
+  el.overlay.classList.remove("hidden");
+  const close = el.overlay.querySelector("[data-close]");
+  if (close) close.addEventListener("click", hideOverlay);
+}
+
+function hideOverlay() {
+  el.overlay.classList.add("hidden");
+  el.overlay.innerHTML = "";
+}
+
+function endGame(won, walked) {
+  let prize;
+  if (won && !walked)      prize = PRIZES[PRIZES.length - 1];   // 通关
+  else if (walked)         prize = heldPrize(state.index);      // 主动收手
+  else                     prize = safePrize();                 // 答错，退回安全线
+
+  el.game.classList.add("hidden");
+  el.end.classList.remove("hidden");
+
+  const titles = won && !walked ? ["恭喜通关", "YOU ARE A MILLIONAIRE"]
+               : walked        ? ["见好就收", "WALKED AWAY"]
+               :                 ["遗憾出局", "GAME OVER"];
+  $("end-title").textContent = titles[0];
+  $("end-sub").textContent = titles[1];
+  $("end-prize").textContent = "¥ " + fmt(prize);
+
+  if (!won) {
+    const floor = safePrize();
+    $("end-sub").textContent =
+      `第 ${state.index + 1} 题答错 · ` +
+      (floor > 0 ? `退回安全线 ¥ ${fmt(floor)}` : "尚未通过任何安全线");
+  }
+
+  $("stat-correct").textContent = state.correct;
+  $("stat-lifeline").textContent = Object.values(state.lifelines).filter(Boolean).length;
+}
+
+/* =========================================================
+ * 流程
+ * ========================================================= */
+function startGame() {
+  state.order = shuffle(QUESTIONS.map((_, i) => i));
+  state.index = 0;
+  state.correct = 0;
+  state.selected = null;
+  state.locked = false;
+  state.passed = new Set();
+  state.lifelines = { fifty: true, audience: true, skip: true };
+  state.hiddenOptions = new Set();
+
+  el.start.classList.add("hidden");
+  el.end.classList.add("hidden");
+  el.game.classList.remove("hidden");
+
+  renderQuestion();
+  setLifelineUI();
+}
+
+/* ---------- 事件绑定 ---------- */
+$("btn-start").addEventListener("click", startGame);
+$("btn-again").addEventListener("click", startGame);
+el.lock.addEventListener("click", lockAnswer);
+el.walk.addEventListener("click", walkAway);
+el.llFifty.addEventListener("click", useFifty);
+el.llAudience.addEventListener("click", useAudience);
+el.llSkip.addEventListener("click", useSkip);
+
+el.overlay.addEventListener("click", (e) => {
+  if (e.target === el.overlay) hideOverlay();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (!el.overlay.classList.contains("hidden")) {
+    if (e.key === "Escape") hideOverlay();
+    return;
+  }
+  if (el.game.classList.contains("hidden")) return;
+
+  if (e.key >= "1" && e.key <= "4") onSelect(Number(e.key) - 1);
+  else if (["a", "A"].includes(e.key)) onSelect(0);
+  else if (["b", "B"].includes(e.key)) onSelect(1);
+  else if (["c", "C"].includes(e.key)) onSelect(2);
+  else if (["d", "D"].includes(e.key)) onSelect(3);
+  else if (e.key === "Enter") lockAnswer();
+});
+</script>
+</body>
+</html>

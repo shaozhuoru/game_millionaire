@@ -1,0 +1,17 @@
+# Gradle / Android 构建产物
+.gradle/
+build/
+app/build/
+local.properties
+captures/
+*.keystore
+!debug.keystore
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Python（若后续需要本地代理脚本）
+__pycache__/
+*.pyc

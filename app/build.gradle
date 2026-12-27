@@ -1,0 +1,37 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.shaozhuoru.millionaire'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.shaozhuoru.millionaire"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    buildTypes {
+        release {
+            // 不做混淆，保持 WebView 桥接方法名不被改写
+            minifyEnabled false
+            shrinkResources false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+// 零第三方依赖：仅用 Android 框架自带的 WebView 与 org.json
+dependencies {
+}

@@ -1,0 +1,7 @@
+// 根工程：仅声明插件版本，具体配置见 app/build.gradle
+//
+// 版本搭配说明：AGP 8.7 最低要求 Gradle 8.9，这里用 8.10.2，
+// 两者均要求 JDK 17。若日后升级 AGP，请同步核对 Gradle 版本要求。
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}

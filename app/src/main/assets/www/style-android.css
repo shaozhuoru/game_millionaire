@@ -1,0 +1,293 @@
+/* ============================================================
+   安卓横屏版新增样式
+   （在 style.css 之后加载，只覆盖需要改的部分；
+     原 style.css 保持与网页版一致，便于对照）
+   ============================================================ */
+
+/* ---------- 开始页顶栏：AI 状态 + 设置入口 ---------- */
+.start-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ai-badge {
+  font-size: 12px;
+  letter-spacing: 1px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+.ai-badge.on  { color: #7ff0a5; border-color: var(--green); background: rgba(31, 174, 75, 0.16); }
+.ai-badge.off { color: #ffb3b8; border-color: var(--red);   background: rgba(211, 36, 44, 0.14); }
+
+.btn-gear {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--gold);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--gold-dim);
+  border-radius: 999px;
+  padding: 6px 16px;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.12s;
+}
+.btn-gear:hover { background: rgba(245, 197, 24, 0.16); }
+.btn-gear:active { transform: scale(0.97); }
+
+.mix-hint { color: #ffb3b8; font-style: normal; font-size: 12px; }
+
+/* 未配置 AI 接口时，出题混合开关整体置灰 */
+.ai-mix:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.ai-mix input[type="checkbox"]:disabled { cursor: not-allowed; }
+
+/* ---------- 设置页 ---------- */
+#screen-settings { align-items: center; justify-content: center; padding: 20px; }
+
+.settings-box {
+  width: 100%;
+  max-width: 620px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  text-align: left;
+  background: rgba(5, 10, 48, 0.88);
+  border: 1px solid rgba(245, 197, 24, 0.35);
+  border-radius: 16px;
+  padding: 26px 30px;
+  box-shadow: 0 0 50px rgba(39, 67, 201, 0.5);
+}
+
+.settings-title { font-size: 22px; color: var(--gold); margin-bottom: 6px; }
+
+.settings-sub {
+  font-size: 12.5px;
+  color: #9fb0ff;
+  line-height: 1.7;
+  margin-bottom: 18px;
+}
+.settings-sub code {
+  background: rgba(255, 255, 255, 0.09);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 11.5px;
+}
+
+.field { margin-bottom: 14px; }
+.field label {
+  display: block;
+  font-size: 13px;
+  color: #c3ccf5;
+  margin-bottom: 6px;
+  letter-spacing: 1px;
+}
+
+.field input,
+.field textarea,
+.adv textarea {
+  width: 100%;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid #3a4fb8;
+  border-radius: 8px;
+  padding: 10px 12px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.field input:focus,
+.field textarea:focus,
+.adv textarea:focus { border-color: var(--gold); }
+
+.chk {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 12.5px;
+  color: #c3ccf5;
+  line-height: 1.6;
+  margin-bottom: 12px;
+  cursor: pointer;
+}
+.chk input[type="checkbox"] {
+  margin-top: 2px;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--gold);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.chk code {
+  background: rgba(255, 255, 255, 0.09);
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 11px;
+}
+
+.adv { margin-bottom: 14px; font-size: 12.5px; color: #9fb0ff; }
+.adv summary { cursor: pointer; margin-bottom: 8px; user-select: none; }
+.adv summary:hover { color: var(--gold); }
+
+.set-status {
+  min-height: 20px;
+  font-size: 13px;
+  line-height: 1.6;
+  margin-bottom: 6px;
+  word-break: break-all;
+}
+.set-status.ok  { color: #7ff0a5; }
+.set-status.err { color: #ffb3b8; }
+
+.settings-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.settings-actions button { flex: 0 0 auto; }
+
+.btn-ghost {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: bold;
+  color: #cdd6ff;
+  background: transparent;
+  border: 1px solid #4a5cc0;
+  border-radius: 999px;
+  padding: 9px 26px;
+  cursor: pointer;
+  letter-spacing: 2px;
+  transition: border-color 0.15s, color 0.15s;
+}
+.btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+
+/* ---------- 确认框按钮排布 ---------- */
+.confirm-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+/* ============================================================
+   横屏 / 低矮视口适配
+   手机横屏时可视高度通常只有 320~430px，
+   需要压缩各处留白，否则题目和选项会被挤出屏幕。
+   ============================================================ */
+@media (max-height: 560px) {
+  /* 内容超高时允许滚动；用 margin:auto 居中而不是 align-items:center，
+     后者在 flex 容器溢出时会把顶部裁掉且无法滚到 */
+  #screen-start,
+  #screen-settings,
+  #screen-end {
+    overflow-y: auto;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 10px;
+  }
+
+  .start-box,
+  .end-box { margin: auto; }
+
+  /* --- 开始页 --- */
+  .start-box { padding: 16px 22px; max-width: 760px; }
+  .start-topbar { margin-bottom: 8px; }
+  .game-title { font-size: 30px; letter-spacing: 7px; }
+  .game-subtitle { margin-top: 2px; font-size: 10px; letter-spacing: 3px; }
+
+  .rules {
+    margin: 12px 0;
+    padding: 10px 14px;
+    font-size: 12px;
+    line-height: 1.65;
+  }
+  .rules h2 { font-size: 13px; margin-bottom: 4px; }
+
+  .bank-card { padding: 12px 12px; gap: 4px; }
+  .bank-icon { font-size: 24px; }
+  .bank-name { font-size: 15px; }
+  .bank-desc { font-size: 10.5px; }
+  .bank-hint { font-size: 12px; margin-bottom: 8px; }
+
+  .ai-mix { margin-top: 10px; padding: 8px 12px; font-size: 11.5px; line-height: 1.55; }
+
+  /* --- 游戏页 --- */
+  .game-layout { gap: 10px; padding: 10px; }
+
+  .ladder { width: 148px; padding: 5px 4px; max-height: calc(100vh - 20px); }
+  .ladder-row { padding: 2px 7px; font-size: 11.5px; }
+
+  .status-bar { font-size: 12px; margin-bottom: 6px; }
+  #status-prize { font-size: 14px; }
+
+  .question-box { padding: 12px 18px; margin-bottom: 10px; border-radius: 10px; }
+  #question-text { font-size: 15.5px; line-height: 1.5; }
+
+  .options { gap: 8px; }
+  .option {
+    padding: 8px 16px 8px 12px;
+    font-size: 13.5px;
+    gap: 8px;
+    border-radius: 22px;
+  }
+  .option .letter { font-size: 14px; }
+
+  .confirm-bar { margin-top: 8px; font-size: 13px; gap: 10px; }
+  .btn-confirm, .btn-cancel { font-size: 13px; padding: 6px 22px; }
+
+  .result-bar { margin-top: 8px; font-size: 14px; padding: 7px; }
+
+  .action-bar { padding-top: 8px; gap: 8px; }
+  .lifelines { gap: 8px; }
+  .lifeline { font-size: 12.5px; padding: 6px 13px; }
+  .btn-walk { font-size: 12.5px; padding: 6px 14px; }
+
+  /* --- 设置页 --- */
+  .settings-box { padding: 16px 20px; max-height: calc(100vh - 20px); }
+  .settings-title { font-size: 17px; }
+  .settings-sub { font-size: 11.5px; margin-bottom: 12px; }
+  .field { margin-bottom: 9px; }
+  .field label { font-size: 11.5px; margin-bottom: 4px; }
+  .field input, .field textarea, .adv textarea { font-size: 13px; padding: 7px 10px; }
+  .settings-actions button { font-size: 13px; padding: 7px 20px; }
+
+  /* --- 结算页 --- */
+  .end-box { padding: 18px 24px; }
+  .end-emoji { font-size: 40px; margin-bottom: 4px; }
+  #end-title { font-size: 21px; margin-bottom: 6px; }
+  .end-detail { font-size: 12.5px; line-height: 1.6; margin-bottom: 10px; }
+  .end-amount { font-size: 32px; margin: 4px 0 10px; }
+  .end-note { font-size: 12px; padding: 7px 10px; margin-bottom: 12px; }
+  .btn-main { font-size: 15px; padding: 9px 32px; }
+
+  /* --- 弹层 --- */
+  .modal-box { padding: 16px 22px; max-height: calc(100vh - 30px); overflow-y: auto; }
+  .modal-box h3 { font-size: 16px; margin-bottom: 10px; }
+  #modal-body { font-size: 13px; }
+  .vote-row { margin-bottom: 6px; }
+  .vote-row .v-track { height: 14px; }
+}
+
+/* 极矮视口（部分小屏手机横屏只有约 320px 高）进一步压缩 */
+@media (max-height: 400px) {
+  .rules { display: none; }
+  .game-title { font-size: 24px; letter-spacing: 5px; }
+  .ladder { width: 124px; }
+  .ladder-row { font-size: 10.5px; padding: 1px 6px; }
+  #question-text { font-size: 14px; }
+  .option { font-size: 12.5px; padding: 6px 13px; }
+  .lifeline { font-size: 11.5px; padding: 5px 10px; }
+  .btn-walk { font-size: 11.5px; padding: 5px 11px; }
+}
+
+/* 触屏设备上没有真正的 hover，去掉粘滞的高亮与位移 */
+@media (hover: none) {
+  .btn-main:hover,
+  .bank-card:hover,
+  .lifeline:hover,
+  .btn-gear:hover,
+  .btn-ghost:hover { transform: none; }
+}

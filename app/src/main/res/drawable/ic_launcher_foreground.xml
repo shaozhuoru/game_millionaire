@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 启动图标前景：金色皇冠（矢量，无位图依赖） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 冠体：三个尖角 -->
+    <path
+        android:fillColor="#f5c518"
+        android:pathData="M30,74 L30,42 L43,57 L54,34 L65,57 L78,42 L78,74 Z" />
+
+    <!-- 冠座 -->
+    <path
+        android:fillColor="#e0a81e"
+        android:pathData="M30,79 L78,79 L78,87 L30,87 Z" />
+
+    <!-- 三颗宝石 -->
+    <path
+        android:fillColor="#fff3c4"
+        android:pathData="M54,29 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+    <path
+        android:fillColor="#fff3c4"
+        android:pathData="M30,37 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+    <path
+        android:fillColor="#fff3c4"
+        android:pathData="M78,37 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+</vector>
