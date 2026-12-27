@@ -154,7 +154,11 @@ async function renderQuestion() {
       btn.classList.add("eliminated");
       btn.disabled = true;
     }
-    btn.innerHTML = `<span class="letter">${LETTERS[i]}:</span><span>${text}</span>`;
+    // text 可能来自 AI 出题，必须转义后再进 innerHTML：
+    // 不转义的话，AI 响应里塞一段 <img onerror=…> 就能在 WebView 里执行脚本，
+    // 进而通过 AndroidBridge.getConfig() 读走 API Key。
+    // （题干走 textContent、亲友锦囊走 escapeHtml，都是同样的道理。）
+    btn.innerHTML = `<span class="letter">${LETTERS[i]}:</span><span>${escapeHtml(text)}</span>`;
     btn.addEventListener("click", () => selectOption(i));
     box.appendChild(btn);
   });
