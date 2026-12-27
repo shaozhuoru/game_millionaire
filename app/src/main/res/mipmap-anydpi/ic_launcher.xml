@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  API 25 及以下用的启动图标兜底。
+
+  清单里 android:icon="@mipmap/ic_launcher"，而自适应图标只放在
+  mipmap-anydpi-v26/ 里；在 API < 26 的设备上那个目录不匹配，
+  资源查找会直接落空，启动器要么显示空白图标、要么直接报错。
+  这里放一份不带版本限定的 anydpi 版本：
+    - API 26+ 设备上，anydpi-v26 版本更精确，优先命中，本文件不会被加载；
+    - API 25 设备上，只有本文件匹配。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 底色 -->
+    <path
+        android:fillColor="#0A1560"
+        android:pathData="M0,0 h108 v108 h-108 z" />
+
+    <!-- 皇冠：路径直接沿用 mipmap-anydpi-v26 用的 ic_launcher_foreground，
+         只是绕自身中心放大 1.5 倍。自适应图标那套路径四周留了 18dp 安全边距，
+         单独当图标用时皇冠会显得太小，放大后在小尺寸下也看得清。 -->
+    <group
+        android:scaleX="1.5"
+        android:scaleY="1.5"
+        android:pivotX="54"
+        android:pivotY="55.5">
+
+        <!-- 冠体：三个尖角 -->
+        <path
+            android:fillColor="#F5C518"
+            android:pathData="M30,74 L30,42 L43,57 L54,34 L65,57 L78,42 L78,74 Z" />
+
+        <!-- 冠座 -->
+        <path
+            android:fillColor="#E0A81E"
+            android:pathData="M30,79 L78,79 L78,87 L30,87 Z" />
+
+        <!-- 三颗宝石 -->
+        <path
+            android:fillColor="#FFF3C4"
+            android:pathData="M49,29 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+        <path
+            android:fillColor="#FFF3C4"
+            android:pathData="M26,37 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+        <path
+            android:fillColor="#FFF3C4"
+            android:pathData="M74,37 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+    </group>
+</vector>

@@ -203,5 +203,31 @@
   <script src="questions_primary.js"></script>
   <script src="audio.js"></script>
   <script src="game.js"></script>
+
+  <!-- WebView 内核过旧时的兜底提示。
+       bridge.js / game.js 用了 async/await（Chrome 55+），老内核会连解析都过不去，
+       整个脚本直接不执行 —— 页面看着是好的，点什么都没反应。
+       这里主动探测一次，把原因明说，省得对着一个死页面猜。
+       注意本段必须用 ES5 写，否则它自己也解析不了。 -->
+  <script>
+    (function () {
+      try {
+        // 只构造、不执行，对新内核没有任何副作用；老内核会在这里抛 SyntaxError
+        new Function("return (async function () {});");
+      } catch (e) {
+        var m = /Chrome\/(\d+)/.exec(navigator.userAgent);
+        var box = document.createElement("div");
+        box.setAttribute("style",
+          "position:fixed;left:0;right:0;bottom:0;z-index:9999;" +
+          "background:#7a1f24;color:#fff;font:14px/1.7 sans-serif;" +
+          "padding:12px 16px;text-align:center;");
+        box.appendChild(document.createTextNode(
+          "⚠ 这台设备的 WebView 内核过旧（Chrome " + (m ? m[1] : "?") +
+          "），本游戏需要 Chrome 55 以上才能运行。" +
+          "请先在系统设置里更新 Android WebView 或浏览器，再重新打开本应用。"));
+        document.body.appendChild(box);
+      }
+    })();
+  </script>
 </body>
 </html>

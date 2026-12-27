@@ -8,7 +8,9 @@ android {
 
     defaultConfig {
         applicationId "com.shaozhuoru.millionaire"
-        minSdk 26
+        // 降到 25 而不是常见的 24：安卓 7.1.2 的电视盒子正好是 API 25。
+        // 代码没有用到任何 26 专属 API，放宽这一档只是让老盒子装得上。
+        minSdk 25
         targetSdk 34
         versionCode 1
         versionName "1.0"

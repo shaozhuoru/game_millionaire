@@ -69,6 +69,25 @@ AI 实时出题混合模式，全部与网页版一致。
 > 大屏（宽度 ≥ 1280px）会整体放大一档字号与间距 —— 电视是坐在沙发上看，
 > 手机横屏那套紧凑尺寸会偏小。
 
+### 老设备（安卓 7.1.2 等）
+
+`minSdk` 是 **25**，所以安卓 7.1.2（API 25）的盒子能装上。代码里没有用任何
+26 专属 API，图标也补了一份不带版本限定的 `mipmap-anydpi/ic_launcher.xml` 兜底
+（自适应图标只在 `mipmap-anydpi-v26/` 里，API 25 上资源会查找落空）。
+
+但**能不能跑得起来，取决于那台设备的 WebView 内核版本，而不是安卓版本**：
+
+- `bridge.js` / `game.js` 用了 `async/await`，需要 **Chrome 55+** 的 WebView；
+- 出厂后从没更新过 WebView 的老盒子，内核可能停在 Chromium 52 左右，那就跑不起来。
+
+为此 `index.html` 末尾加了一段 ES5 探测：内核不够新时，页面底部会直接弹出
+「WebView 内核过旧（Chrome xx），需要 Chrome 55 以上」的红条，而不是留一个
+点什么都没反应的死页面。看到这条红条就说明是内核问题，更新 WebView 即可，
+跟这个 APK 本身无关。
+
+另外 `style.css` 里弹层用的 `inset: 0` 是 Chrome 87 才支持的，老内核上会被整条
+丢弃、弹层缩在角落，所以 `style-android.css` 里补了一份 `top/right/bottom/left`。
+
 ---
 
 ## 目录结构
@@ -82,13 +101,15 @@ AI 实时出题混合模式，全部与网页版一致。
 ├── extras/
 │   └── standalone-web-demo.html      # 移植前写的单文件网页 demo，与本项目无关
 └── app/
-    ├── build.gradle                  # compileSdk 34 / minSdk 26，零第三方依赖
+    ├── build.gradle                  # compileSdk 34 / minSdk 25，零第三方依赖
     └── src/main/
         ├── AndroidManifest.xml       # 横屏、联网权限、允许明文流量、电视桌面入口
         ├── java/com/shaozhuoru/millionaire/
         │   ├── MainActivity.java     # WebView 容器 + 资源拦截 + 沉浸式全屏 + 方向键拦截
         │   └── AiBridge.java         # AI 配置读写与请求代发
         ├── res/drawable/ic_banner.xml # 电视桌面横幅（320×180 矢量）
+        ├── res/mipmap-anydpi-v26/ic_launcher.xml  # 自适应图标（API 26+）
+        ├── res/mipmap-anydpi/ic_launcher.xml      # 普通矢量图标（API 25 兜底）
         └── assets/www/
             ├── index.html            # 页面结构（新增设置页与确认框）
             ├── style.css             # 原样沿用网页版
