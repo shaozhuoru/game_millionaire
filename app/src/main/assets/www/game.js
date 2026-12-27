@@ -426,8 +426,14 @@ function usePhone() {
 // ---------- AI 调用（经由原生桥接，实现在 bridge.js） ----------
 // 网页版这里原本是 fetch("/api/chat") 交给本地 server.py 转发；
 // 打包成安卓应用后改由原生 AiBridge 代发，接口地址与密钥在应用内配置。
-function callAI(messages, temperature) {
-  return window.AiBridge.chat(messages, temperature);
+/**
+ * 出题相关的调用用短超时：模型迟迟出不来题就回退题库原题，
+ * 不该让游戏干等几分钟。问观众 / 问亲友 / 连接测试不传，走默认 300 秒。
+ */
+const AI_QUESTION_TIMEOUT_MS = 10000;
+
+function callAI(messages, temperature, timeoutMs) {
+  return window.AiBridge.chat(messages, temperature, timeoutMs);
 }
 
 // AI 相关操作前的前置检查：未配置接口时直接提示，不浪费一次锦囊
@@ -546,7 +552,7 @@ function generateAIQuestion(bankKey, diff, usedStems) {
 
   // 出题一次：调用 AI → 查重 → 审校。不合格时 reject，交给 attempt 重试。
   function once() {
-    return callAI(messages, 1.0).then(function (reply) {
+    return callAI(messages, 1.0, AI_QUESTION_TIMEOUT_MS).then(function (reply) {
       const item = parseGeneratedQuestion(reply);
       // 题干与本局题目或历史 AI 题重复 → 视为不合格，触发重试
       if (usedStems.includes(item.q) || history.includes(item.q)) {
@@ -602,7 +608,8 @@ function auditQuestion(item) {
           "若无法修正，输出 {\"ok\":false}。",
       },
     ],
-    0.2
+    0.2,
+    AI_QUESTION_TIMEOUT_MS
   ).then(function (reply) {
     const m = reply.match(/\{[\s\S]*\}/);
     if (!m) return { ok: true }; // 审校回复无法解析 → 尽力放行

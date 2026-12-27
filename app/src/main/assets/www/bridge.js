@@ -14,7 +14,9 @@
 //   AiBridge.getConfig()              -> {url, apiKey, model, enableThinking, extraBody}
 //   AiBridge.saveConfig(cfg)          -> {ok:true} 或 {ok:false, error:"..."}
 //   AiBridge.isConfigured()           -> 是否已填写接口地址与模型名
-//   AiBridge.chat(messages, temp)     -> Promise<string>
+//   AiBridge.chat(messages, temp, timeoutMs) -> Promise<string>
+//     timeoutMs 可选：本次调用的超时毫秒数，不传用默认的 300 秒。
+//     AI 出题要求尽快出结果，传的是 10 秒（见 game.js）。
 //
 // ⚠ 语法约束：本文件与 game.js 都不得使用 async/await。
 //   部分安卓电视盒子的 WebView 停在 Chromium 52，async 函数是
@@ -29,8 +31,14 @@
   /** 浏览器调试模式下配置的存放位置（安卓上存原生 SharedPreferences） */
   const BROWSER_CFG_KEY = "mw_ai_config";
 
-  /** 原生读取超时 300 秒，这里给 310 秒兜底，正常由原生先返回错误 */
-  const TIMEOUT_MS = 310000;
+  /** 默认超时（毫秒），与原生 AiBridge 的 READ_TIMEOUT 对应 */
+  const DEFAULT_TIMEOUT_MS = 300000;
+
+  /**
+   * 兜底超时的余量。正常由原生先超时并回调，这里只防「原生压根没回调」
+   * 那种情况 —— 否则加载层会一直转下去。
+   */
+  const TIMEOUT_MARGIN_MS = 15000;
 
   const pending = new Map();
   let seq = 0;
@@ -100,18 +108,23 @@
   // ---------- 调用 ----------
 
   /** 安卓原生通道 */
-  function chatNative(messages, temperature) {
+  function chatNative(messages, temperature, timeoutMs) {
     return new Promise((resolve, reject) => {
       const id = ++seq;
+      const limit = timeoutMs || DEFAULT_TIMEOUT_MS;
       const timer = setTimeout(() => {
         pending.delete(id);
         reject(new Error("AI 响应超时"));
-      }, TIMEOUT_MS);
+      }, limit + TIMEOUT_MARGIN_MS);
       pending.set(id, { resolve, reject, timer });
+
+      // 只在调用方显式指定时传下去。不传的话原生会用自己的默认值
+      // （连接 20 秒 / 读取 300 秒）—— 别把连接超时也一起放宽成 300 秒。
+      const payload = { id: id, messages: messages, temperature: temperature };
+      if (timeoutMs) payload.timeoutMs = timeoutMs;
+
       try {
-        window.AndroidBridge.chat(
-          JSON.stringify({ id: id, messages: messages, temperature: temperature })
-        );
+        window.AndroidBridge.chat(JSON.stringify(payload));
       } catch (e) {
         clearTimeout(timer);
         pending.delete(id);
@@ -120,7 +133,7 @@
     });
   }
 
-  /** 浏览器直连通道（仅用于本地调试） */
+  /** 浏览器直连通道（仅用于本地调试）。注意没有实现超时，timeoutMs 对它无效 */
   function chatDirect(cfg, messages, temperature) {
     const body = { model: cfg.model, messages: messages, stream: false };
     if (temperature != null) body.temperature = temperature;
@@ -170,14 +183,16 @@
       });
   }
 
-  function chat(messages, temperature) {
+  function chat(messages, temperature, timeoutMs) {
     const cfg = getConfig();
     if (!cfg.url || !cfg.model) {
       return Promise.reject(
         new Error("尚未配置 AI 接口，请先在设置里填写接口地址和模型名称")
       );
     }
-    return native() ? chatNative(messages, temperature) : chatDirect(cfg, messages, temperature);
+    return native()
+      ? chatNative(messages, temperature, timeoutMs)
+      : chatDirect(cfg, messages, temperature);
   }
 
   window.AiBridge = {

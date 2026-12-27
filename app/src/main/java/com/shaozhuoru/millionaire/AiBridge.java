@@ -15,6 +15,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.nio.charset.Charset;
 import java.util.Iterator;
@@ -50,7 +51,11 @@ public class AiBridge {
     private static final String K_THINKING = "ai_enable_thinking";
     private static final String K_EXTRA = "ai_extra_body";
 
-    /** 连接超时（秒）与读取超时（秒）。思考型模型可能很慢，读取给足时间。 */
+    /**
+     * 默认的连接与读取超时（毫秒）。思考型模型可能很慢，读取给足时间。
+     * 单次请求可以在请求 JSON 里带 timeoutMs 把这两个值一起覆盖掉
+     * —— AI 出题要求尽快出结果，用的就是短超时。
+     */
     private static final int CONNECT_TIMEOUT = 20_000;
     private static final int READ_TIMEOUT = 300_000;
 
@@ -140,6 +145,9 @@ public class AiBridge {
      * 异步发起一次对话请求。入参形如：
      * {"id":1,"messages":[{"role":"system","content":"..."}],"temperature":0.9}
      *
+     * 可选字段 timeoutMs：本次请求的超时毫秒数，连接与读取共用同一个值；
+     * 不传（或传 0）就用 CONNECT_TIMEOUT / READ_TIMEOUT。
+     *
      * 结果（无论成败）通过 window.__aiOnResult(json) 回调，
      * 其中 json 形如 {"id":1,"ok":true,"content":"..."} 或 {"id":1,"ok":false,"error":"..."}。
      */
@@ -148,6 +156,7 @@ public class AiBridge {
         final int id;
         final JSONArray messages;
         final Double temperature;
+        final int timeoutMs;
 
         try {
             JSONObject req = new JSONObject(requestJson == null ? "{}" : requestJson);
@@ -156,6 +165,8 @@ public class AiBridge {
             temperature = req.has("temperature") && !req.isNull("temperature")
                     ? req.optDouble("temperature", 0.0)
                     : null;
+            int tout = req.optInt("timeoutMs", 0);
+            timeoutMs = tout > 0 ? tout : 0;
             if (messages == null || messages.length() == 0) {
                 throw new IllegalArgumentException("请求缺少 messages");
             }
@@ -177,6 +188,7 @@ public class AiBridge {
             return;
         }
 
+        final long started = System.currentTimeMillis();
         Thread t = new Thread(() -> {
             HttpURLConnection conn = null;
             try {
@@ -204,8 +216,9 @@ public class AiBridge {
 
                 conn = (HttpURLConnection) new URL(url).openConnection();
                 conn.setRequestMethod("POST");
-                conn.setConnectTimeout(CONNECT_TIMEOUT);
-                conn.setReadTimeout(READ_TIMEOUT);
+                // 传了 timeoutMs 就整次请求都用它，否则用默认值
+                conn.setConnectTimeout(timeoutMs > 0 ? timeoutMs : CONNECT_TIMEOUT);
+                conn.setReadTimeout(timeoutMs > 0 ? timeoutMs : READ_TIMEOUT);
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
                 conn.setRequestProperty("Accept", "application/json");
@@ -233,6 +246,10 @@ public class AiBridge {
                 }
                 settle(id, true, content, null);
 
+            } catch (SocketTimeoutException e) {
+                // 连上了但对方迟迟不回话，跟「根本连不上」是两回事，分开报
+                settle(id, false, null, "AI 接口响应超时（已等待 "
+                        + ((System.currentTimeMillis() - started) / 1000) + " 秒）");
             } catch (IOException e) {
                 settle(id, false, null, "无法连接 AI 接口：" + e.getMessage());
             } catch (Exception e) {
