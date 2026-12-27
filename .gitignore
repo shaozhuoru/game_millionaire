@@ -15,3 +15,7 @@ captures/
 # Python（若后续需要本地代理脚本）
 __pycache__/
 *.pyc
+
+# 构建产物：APK 从 GitHub Actions 下载，或本地构建后生成
+dist/
+*.apk
